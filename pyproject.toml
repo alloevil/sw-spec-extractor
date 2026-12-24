@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sw-spec-extractor"
+version = "0.1.0"
+description = "MIT-licensed pure-Python extractor for SolidWorks (.sldprt / .slddrw) technical requirements, notes, properties, PMI, and previews without SolidWorks."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "olefile>=0.47",
+]
+
+[project.scripts]
+sw-spec-ui = "sw_spec_extractor.webui:main"
+sw-spec-cli = "sw_spec_extractor.analyzer:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

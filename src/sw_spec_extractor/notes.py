@@ -1,0 +1,270 @@
+"""Extract 3D Notes, feature comments, PMISemanticDataDB, and DimXpert PMI (MIT)."""
+
+from __future__ import annotations
+
+import re
+import struct
+from dataclasses import dataclass, field
+from typing import Any
+
+from .container import Container
+
+DIMXPERT_ROOT_SIG = b"\x06Entity%PrizMetrik.GdtAnalysisSupport.GdtPart"
+DIMXPERT_LIST_SECTIONS = ("Features", "RelatedObjects", "Annotations")
+
+
+def read_mfc_cstring(buf: bytes, off: int) -> tuple[str | None, int]:
+    """Decode an MFC CArchive UTF-16LE CString prefixed by FF FE FF."""
+    if off + 4 > len(buf) or buf[off : off + 3] != b"\xff\xfe\xff":
+        return None, off
+    p = off + 3
+    first = buf[p]
+    p += 1
+    if first == 0xFF:
+        if p + 2 > len(buf):
+            return None, off
+        char_count = struct.unpack_from("<H", buf, p)[0]
+        p += 2
+        if char_count == 0xFFFF:
+            if p + 4 > len(buf):
+                return None, off
+            char_count = struct.unpack_from("<I", buf, p)[0]
+            p += 4
+    else:
+        char_count = first
+
+    end = p + 2 * char_count
+    if end > len(buf):
+        return None, off
+    return buf[p:end].decode("utf-16-le", errors="replace"), end
+
+
+def extract_3d_notes_and_comments(container: Container) -> list[dict[str, str]]:
+    """Extract 3D Notes (moGenericText_c) and user comments from ResolvedFeatures streams."""
+    items: list[dict[str, str]] = []
+    seen: set[str] = set()
+    ignored_defaults = {"Comments", "收藏", "注释", "Notes", "注解"}
+
+    for blob in container.blobs:
+        if "ResolvedFeatures" not in blob.name:
+            continue
+        data = blob.data
+
+        for match in re.finditer(b"moGenericText_c", data):
+            cstr_off = data.find(b"\xff\xfe\xff", match.end(), match.end() + 64)
+            if cstr_off == -1:
+                continue
+            text, _ = read_mfc_cstring(data, cstr_off)
+            if text and text.strip() and text.strip() not in seen:
+                seen.add(text.strip())
+                items.append(
+                    {
+                        "stream": blob.name,
+                        "kind": "3D Note (moGenericText_c)",
+                        "text": text.strip(),
+                    }
+                )
+
+        for match in re.finditer(b"moComment(?!sFolder_c)", data):
+            cstr_off = data.find(b"\xff\xfe\xff", match.end(), match.end() + 48)
+            if cstr_off == -1:
+                continue
+            text, _ = read_mfc_cstring(data, cstr_off)
+            if (
+                text
+                and text.strip()
+                and text.strip() not in ignored_defaults
+                and text.strip() not in seen
+            ):
+                seen.add(text.strip())
+                items.append(
+                    {
+                        "stream": blob.name,
+                        "kind": "Comment (moComment)",
+                        "text": text.strip(),
+                    }
+                )
+
+    return items
+
+
+def extract_pmi_semantic_db(container: Container) -> list[dict[str, str | None]]:
+    """Extract dimension & annotation semantic records from UnQLite PMISemanticDataDB."""
+    blob = container.get("Contents/PMISemanticDataDB")
+    if blob is None:
+        return []
+    data = blob.data
+    items: list[dict[str, str | None]] = []
+    seen: set[tuple[str, str | None, str | None]] = set()
+
+    for m in re.finditer(rb"cadText", data):
+        window = data[m.start() : m.start() + 320]
+        strs = [
+            s.decode("utf-8", errors="ignore")
+            for s in re.findall(rb"(?:[\x20-\x7e]|[\xe4-\xe9][\x80-\xbf]{2}){2,}", window)
+        ]
+        cad_text = None
+        dim_sub = None
+        dim_text = None
+        for i, s in enumerate(strs):
+            if s == "cadText" and i + 1 < len(strs):
+                cad_text = strs[i + 1]
+            elif s == "dimSubType" and i + 1 < len(strs) and strs[i + 1] not in ("isBasic", "isInspection"):
+                dim_sub = strs[i + 1]
+            elif s == "dimText" and i + 1 < len(strs):
+                dim_text = strs[i + 1]
+        if cad_text:
+            key = (cad_text, dim_sub, dim_text)
+            if key not in seen:
+                seen.add(key)
+                items.append({"cad_text": cad_text, "sub_type": dim_sub, "dim_text": dim_text})
+    return items
+
+
+@dataclass
+class _PmiEntity:
+    type_name: str
+    assembly: str
+    version: int
+    strings: dict[str, str] = field(default_factory=dict)
+    integers: dict[str, int] = field(default_factory=dict)
+    doubles: dict[str, float] = field(default_factory=dict)
+    refs: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
+    children: dict[str, list[_PmiEntity]] = field(default_factory=dict)
+
+    @property
+    def short_kind(self) -> str:
+        tail = self.type_name.rsplit(".", 1)[-1]
+        return tail[3:] if tail.startswith(("Gdt", "Geo")) else tail
+
+
+class _DotNetReader:
+    """Self-describing .NET BinaryWriter reader for PrizMetrik DimXpert streams."""
+
+    def __init__(self, data: bytes, pos: int) -> None:
+        self.data = data
+        self.pos = pos
+
+    def _need(self, n: int) -> None:
+        if self.pos + n > len(self.data):
+            raise ValueError(f"Unexpected EOF at {self.pos}")
+
+    def read_str(self) -> str:
+        n = 0
+        shift = 0
+        while True:
+            self._need(1)
+            b = self.data[self.pos]
+            self.pos += 1
+            n |= (b & 0x7F) << shift
+            if b < 0x80:
+                break
+            shift += 7
+            if shift > 28:
+                raise ValueError("Invalid 7-bit string length")
+        self._need(n)
+        s = self.data[self.pos : self.pos + n].decode("utf-8", errors="replace")
+        self.pos += n
+        return s
+
+    def peek_str(self) -> str:
+        saved = self.pos
+        try:
+            return self.read_str()
+        finally:
+            self.pos = saved
+
+    def read_i32(self) -> int:
+        self._need(4)
+        v = struct.unpack_from("<i", self.data, self.pos)[0]
+        self.pos += 4
+        return v
+
+    def read_f64(self) -> float:
+        self._need(8)
+        v = struct.unpack_from("<d", self.data, self.pos)[0]
+        self.pos += 8
+        return v
+
+    def read_entity(self) -> _PmiEntity:
+        marker = self.read_str()
+        if marker != "Entity":
+            raise ValueError(f"Expected 'Entity', got {marker!r}")
+        ent = _PmiEntity(self.read_str(), self.read_str(), self.read_i32())
+        while (sec := self.read_str()) != "EndEntity":
+            count = self.read_i32()
+            if count < 0:
+                raise ValueError(f"Negative count in {sec}")
+            if sec == "Strings":
+                ent.strings = {self.read_str(): self.read_str() for _ in range(count)}
+                if self.read_str() != "EndStrings":
+                    raise ValueError("Expected EndStrings")
+            elif sec == "Integers":
+                ent.integers = {self.read_str(): self.read_i32() for _ in range(count)}
+                if self.read_str() != "EndIntegers":
+                    raise ValueError("Expected EndIntegers")
+            elif sec == "Doubles":
+                ent.doubles = {self.read_str(): self.read_f64() for _ in range(count)}
+                if self.read_str() != "EndDoubles":
+                    raise ValueError("Expected EndDoubles")
+            elif sec in DIMXPERT_LIST_SECTIONS:
+                ent.refs[sec] = [(self.read_str(), self.read_str()) for _ in range(count)]
+                end_tag = f"End{sec}"
+                kids: list[_PmiEntity] = []
+                while self.peek_str() != end_tag:
+                    kids.append(self.read_entity())
+                self.read_str()  # consume End<sec>
+                ent.children[sec] = kids
+            else:
+                raise ValueError(f"Unknown DimXpert section {sec!r}")
+        return ent
+
+
+def extract_dimxpert_pmi(container: Container) -> list[dict[str, Any]]:
+    """Extract DimXpert PMI features and annotations from SWIFT/Config*-Schema* streams."""
+    schemas: list[dict[str, Any]] = []
+    for blob in container.blobs:
+        if not blob.name.startswith("SWIFT/"):
+            continue
+        idx = blob.data.find(DIMXPERT_ROOT_SIG)
+        if idx == -1:
+            continue
+        try:
+            root = _DotNetReader(blob.data, idx).read_entity()
+        except ValueError:
+            continue
+
+        feat_names: dict[str, str] = {}
+        features_out: list[dict[str, str]] = []
+        for f in root.children.get("Features", []):
+            fid = f.strings.get("Id", "")
+            fname = f.strings.get("Name", "")
+            if fid:
+                feat_names[fid] = fname
+            features_out.append({"id": fid, "kind": f.short_kind, "name": fname})
+
+        ann_out: list[dict[str, Any]] = []
+        for a in root.children.get("Annotations", []):
+            target_names = [feat_names.get(fid, fid) for fid, _ in a.refs.get("Features", [])]
+            ann_out.append(
+                {
+                    "id": a.strings.get("Id", ""),
+                    "kind": a.short_kind,
+                    "name": a.strings.get("Name", ""),
+                    "features": target_names,
+                    "tolerance": a.doubles.get("Tolerance"),
+                    "plus_tol": a.doubles.get("PlusTolerance"),
+                    "minus_tol": a.doubles.get("MinusTolerance"),
+                    "datum_label": a.strings.get("Label") or a.strings.get("DatumLabel"),
+                }
+            )
+
+        schemas.append(
+            {
+                "stream": blob.name,
+                "feature_count": len(features_out),
+                "annotation_count": len(ann_out),
+                "annotations": ann_out,
+            }
+        )
+    return schemas

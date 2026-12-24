@@ -1,0 +1,24 @@
+# Python packaging & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+
+# Local test samples & exported artifacts
+samples/
+preview_pngs/
+
+# Environment & logs
+.env
+.env.*
+*.log
+*.pid
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+desktop.ini

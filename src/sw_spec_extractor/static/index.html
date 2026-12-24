@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolidWorks 技术要求与工程图提取器 (MIT)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #0b1220;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    .badge {
+      font-size: 12px; padding: 2px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(56,189,248,.35);
+    }
+    .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    input[type="text"] {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; min-width: 300px; font-size: 13px;
+    }
+    button {
+      background: #2563eb; color: #fff; border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; font-weight: 500; cursor: pointer;
+      transition: opacity .15s;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: var(--panel); border: 1px solid var(--border); color: var(--text); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      min-height: calc(100vh - 61px);
+    }
+    aside {
+      border-right: 1px solid var(--border);
+      background: var(--panel-2);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 20px 14px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(30, 41, 59, 0.45);
+      transition: border-color .15s, background .15s;
+    }
+    .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .dropzone p { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+    .file-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: calc(100vh - 280px); }
+    .file-item {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid transparent;
+      background: var(--panel); cursor: pointer; font-size: 13px;
+    }
+    .file-item.active { border-color: var(--accent); background: var(--accent-soft); }
+    .file-item .sub { font-size: 11px; color: var(--muted); margin-top: 2px; display: flex; justify-content: space-between; }
+    main { padding: 20px 24px; overflow-y: auto; }
+    .empty-state {
+      max-width: 640px; margin: 48px auto; text-align: center;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 32px;
+    }
+    .meta-bar {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px;
+    }
+    .chip {
+      font-size: 12px; padding: 4px 10px; border-radius: 6px;
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    }
+    .chip strong { color: var(--text); }
+    .tabs {
+      display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .tab {
+      background: transparent; color: var(--muted); border: none; border-bottom: 2px solid transparent;
+      border-radius: 0; padding: 10px 14px; font-size: 13px;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px; margin-bottom: 12px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 14px; color: var(--accent); display: flex; justify-content: space-between; }
+    pre.spec-box {
+      margin: 0; white-space: pre-wrap; word-break: break-word;
+      font-family: "Consolas", "Microsoft YaHei", monospace; font-size: 13px;
+      background: #0b1220; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 500; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    .img-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .img-card img { width: 100%; height: 220px; object-fit: contain; background: #fff; display: block; cursor: zoom-in; }
+    .img-card .cap { padding: 8px 12px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+    .status { font-size: 12px; color: var(--ok); }
+    .status.err { color: var(--err); }
+    .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } aside { border-right: none; border-bottom: 1px solid var(--border); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>SolidWorks 技术要求与工程图提取器</h1>
+      <span class="badge">MIT 开源 · 纯本地解析</span>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="dirInput" placeholder="输入本地文件或目录路径，例如 D:\CAD\零件目录" />
+      <button id="scanBtn">扫描本地路径</button>
+      <button class="secondary" id="demoBtn">加载内置示例</button>
+      <button class="secondary" id="exportBtn" disabled>导出全部 JSON</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="dropzone" id="dropzone">
+        <strong>拖拽 .sldprt / .slddrw 到此处</strong>
+        <p>或点击选择多个文件（支持 2015+ 与 2014 前版本）</p>
+        <input type="file" id="fileInput" accept=".sldprt,.slddrw,.sldasm" multiple hidden />
+      </div>
+      <div id="statusMsg" class="status"></div>
+      <div class="file-list" id="fileList"></div>
+    </aside>
+
+    <main id="detailPane">
+      <div class="empty-state">
+        <h2>拖入 SolidWorks 文件即可开始提取</h2>
+        <p style="color: var(--muted);">
+          无需安装 SolidWorks，纯本地解析 <strong>.sldprt</strong>（3D 零件注解、自定义属性、材料、DimXpert PMI）与
+          <strong>.slddrw</strong>（2D 工程图技术说明、标题栏文字、坐标与预览图）。
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const state = { docs: [], selected: -1, tab: "specs", filter: "" };
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const fileList = document.getElementById("fileList");
+    const detailPane = document.getElementById("detailPane");
+    const statusMsg = document.getElementById("statusMsg");
+    const exportBtn = document.getElementById("exportBtn");
+
+    function setStatus(msg, isErr = false) {
+      statusMsg.textContent = msg;
+      statusMsg.className = "status" + (isErr ? " err" : "");
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    async function uploadFiles(files) {
+      if (!files.length) return;
+      setStatus(`正在解析 ${files.length} 个文件...`);
+      for (const file of files) {
+        try {
+          const resp = await fetch("/api/analyze-upload", {
+            method: "POST",
+            headers: { "X-Filename": encodeURIComponent(file.name) },
+            body: file,
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error || "解析失败");
+          addDoc(data);
+        } catch (err) {
+          setStatus(`${file.name}: ${err.message}`, true);
+        }
+      }
+      setStatus(`已加载 ${state.docs.length} 个文件`);
+    }
+
+    function addDoc(doc) {
+      const idx = state.docs.findIndex(d => d.file === doc.file);
+      if (idx >= 0) state.docs[idx] = doc;
+      else state.docs.push(doc);
+      if (state.selected === -1) state.selected = 0;
+      else if (idx >= 0) state.selected = idx;
+      else state.selected = state.docs.length - 1;
+      exportBtn.disabled = state.docs.length === 0;
+      renderList();
+      renderDetail();
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => uploadFiles(fileInput.files));
+    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      uploadFiles(e.dataTransfer.files);
+    });
+
+    document.getElementById("scanBtn").addEventListener("click", async () => {
+      const path = document.getElementById("dirInput").value.trim();
+      if (!path) return setStatus("请输入本地文件或文件夹路径", true);
+      setStatus("正在扫描并解析...");
+      try {
+        const resp = await fetch("/api/scan-path", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "扫描失败");
+        data.results.forEach(addDoc);
+        setStatus(`扫描完成，共 ${data.results.length} 个文件`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    document.getElementById("demoBtn").addEventListener("click", async () => {
+      setStatus("正在加载内置样本...");
+      try {
+        const resp = await fetch("/api/demo");
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "无可用样本");
+        data.results.forEach(addDoc);
+        setStatus(`已加载 ${data.results.length} 个内置样本`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    exportBtn.addEventListener("click", () => {
+      const clean = state.docs.map(d => ({
+        ...d,
+        images: (d.images || []).map(({ stream, size_bytes }) => ({ stream, size_bytes })),
+      }));
+      const blob = new Blob([JSON.stringify(clean, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "sw_extracted_specs.json";
+      a.click();
+    });
+
+    function renderList() {
+      fileList.innerHTML = state.docs.map((d, i) => `
+        <div class="file-item ${i === state.selected ? "active" : ""}" onclick="selectDoc(${i})">
+          <div><strong>${esc(d.file)}</strong></div>
+          <div class="sub">
+            <span>${d.doc_type === "drawing" ? "2D 工程图" : "3D 零件"} · ${esc(d.container_kind)}</span>
+            <span>技术条目: ${(d.technical_requirements || []).length}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.selectDoc = function(i) {
+      state.selected = i;
+      renderList();
+      renderDetail();
+    };
+
+    window.switchTab = function(tab) {
+      state.tab = tab;
+      renderDetail();
+    };
+
+    window.copySpecs = function() {
+      const doc = state.docs[state.selected];
+      const txt = (doc.technical_requirements || []).map(s => `[${s.source}]\n${s.text}`).join("\n\n");
+      navigator.clipboard.writeText(txt || "(无)");
+      setStatus("已复制技术要求文本到剪贴板");
+    };
+
+    function renderDetail() {
+      const doc = state.docs[state.selected];
+      if (!doc) return;
+      const specs = doc.technical_requirements || [];
+      const tabBtns = [
+        ["specs", `技术要求与说明 (${specs.length})`],
+        ["props", `属性与配置 (${(doc.custom_properties || []).length})`],
+        ["texts", doc.doc_type === "drawing" ? `二维图全部文本 (${doc.drawing?.text_count || 0})` : `PMI 与语义库`],
+        ["images", `预览图与图纸 (${(doc.images || []).length})`],
+      ].map(([id, label]) => `<button class="tab ${state.tab === id ? "active" : ""}" onclick="switchTab('${id}')">${label}</button>`).join("");
+
+      let body = "";
+      if (state.tab === "specs") {
+        body = `
+          <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+            <span style="color:var(--muted);font-size:13px;">自动聚合 3D 注释、2D 工程图技术说明段落与说明类自定义属性</span>
+            <button class="secondary" onclick="copySpecs()">复制全部技术要求</button>
+          </div>
+          ${specs.length ? specs.map(s => `
+            <div class="card">
+              <h3><span>${esc(s.source)}</span></h3>
+              <pre class="spec-box">${esc(s.text)}</pre>
+            </div>
+          `).join("") : `<div class="card"><p style="color:var(--muted);margin:0;">未识别到显式“技术要求”段落。若为二维工程图，请切换至「二维图全部文本」核对所有原始文本。</p></div>`}
+        `;
+      } else if (state.tab === "props") {
+        const sumEntries = Object.entries(doc.summary || {});
+        body = `
+          <div class="card">
+            <h3>摘要信息</h3>
+            ${sumEntries.length ? `<table>${sumEntries.map(([k,v]) => `<tr><th style="width:180px;">${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>` : `<p style="color:var(--muted);margin:0;">无摘要字段</p>`}
+          </div>
+          <div class="card">
+            <h3>自定义属性</h3>
+            ${(doc.custom_properties || []).length ? `<table><tr><th>属性名</th><th>值</th><th>链接表达式</th></tr>${doc.custom_properties.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.value)}</td><td style="color:var(--muted);">${esc(p.expression || "")}</td></tr>`).join("")}</table>` : `<p style="color:var(--muted);margin:0;">无自定义属性</p>`}
+          </div>
+          <div class="card">
+            <h3>配置与材料 (${(doc.configurations || []).length})</h3>
+            ${(doc.configurations || []).length ? `<table><tr><th>配置名</th><th>材料</th><th>质量 (kg)</th></tr>${doc.configurations.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.material?.name || "-")}</td><td>${c.mass?.mass_kg != null ? c.mass.mass_kg.toFixed(4) : "-"}</td></tr>`).join("")}</table>` : `<p style="color:var(--muted);margin:0;">无配置列表</p>`}
+          </div>
+        `;
+      } else if (state.tab === "texts") {
+        if (doc.doc_type === "drawing" && doc.drawing) {
+          const q = state.filter.toLowerCase();
+          const blocks = (doc.drawing.merged_blocks || []).filter(b => !q || b.text.toLowerCase().includes(q));
+          const raw = (doc.drawing.raw_texts || []).filter(t => !q || t.text.toLowerCase().includes(q));
+          body = `
+            <div class="search-row">
+              <input type="text" placeholder="按关键词过滤图纸文本..." value="${esc(state.filter)}" oninput="state.filter=this.value;renderDetail()" />
+            </div>
+            <div class="card">
+              <h3>智能合并段落 (${blocks.length})</h3>
+              <table><tr><th>坐标 (mm)</th><th>行数</th><th>技术要求候选</th><th>合并文本</th></tr>
+                ${blocks.map(b => `<tr><td style="white-space:nowrap;">(${b.x_mm}, ${b.y_mm})</td><td>${b.line_count}</td><td>${b.is_spec_candidate ? "是" : "-"}</td><td><pre class="spec-box">${esc(b.text)}</pre></td></tr>`).join("")}
+              </table>
+            </div>
+            <div class="card">
+              <h3>原始 DisplayLists 文本 (${raw.length})</h3>
+              <table><tr><th>坐标 (mm)</th><th>字高 (mm)</th><th>文本</th></tr>
+                ${raw.map(t => `<tr><td>(${t.x_mm}, ${t.y_mm})</td><td>${t.font_height_mm ?? "-"}</td><td>${esc(t.text)}</td></tr>`).join("")}
+              </table>
+            </div>
+          `;
+        } else {
+          const dx = doc.dimxpert_pmi || [];
+          const pmi = doc.pmi_semantic_db || [];
+          body = `
+            <div class="card">
+              <h3>DimXpert PMI (${dx.reduce((a,s)=>a+s.annotation_count,0)} 条)</h3>
+              ${dx.length ? dx.map(s => `
+                <p style="color:var(--muted);font-size:12px;">流: ${esc(s.stream)} (特征 ${s.feature_count}, 注解 ${s.annotation_count})</p>
+                <table><tr><th>类型</th><th>名称</th><th>关联特征</th><th>公差 / 基准</th></tr>
+                  ${s.annotations.map(a => `<tr><td>${esc(a.kind)}</td><td>${esc(a.name)}</td><td>${esc((a.features||[]).join(", "))}</td><td>${a.tolerance ?? a.datum_label ?? (a.plus_tol != null ? `+${a.plus_tol}/${a.minus_tol}` : "-")}</td></tr>`).join("")}
+                </table>
+              `).join("") : `<p style="color:var(--muted);margin:0;">无 DimXpert PMI 数据</p>`}
+            </div>
+            <div class="card">
+              <h3>PMISemanticDataDB 尺寸语义 (${pmi.length} 条)</h3>
+              ${pmi.length ? `<table><tr><th>CAD 标识</th><th>子类型</th><th>显示格式</th></tr>${pmi.map(p => `<tr><td>${esc(p.cad_text)}</td><td>${esc(p.sub_type || "-")}</td><td>${esc(p.dim_text || "-")}</td></tr>`).join("")}</table>` : `<p style="color:var(--muted);margin:0;">无 PMISemanticDataDB 记录</p>`}
+            </div>
+          `;
+        }
+      } else if (state.tab === "images") {
+        const imgs = doc.images || [];
+        body = imgs.length ? `
+          <div class="gallery">
+            ${imgs.map(img => `
+              <div class="img-card">
+                <img src="${img.data_url}" alt="${esc(img.stream)}" onclick="window.open('${img.data_url}')" />
+                <div class="cap"><span>${esc(img.stream)}</span><a href="${img.data_url}" download="${esc(doc.file + '__' + img.stream.replaceAll('/','_') + '.png')}" style="color:var(--accent);">下载 PNG</a></div>
+              </div>
+            `).join("")}
+          </div>
+        ` : `<div class="card"><p style="color:var(--muted);margin:0;">未找到内置 PNG 图像</p></div>`;
+      }
+
+      detailPane.innerHTML = `
+        <div class="meta-bar">
+          <div class="chip">文件: <strong>${esc(doc.file)}</strong></div>
+          <div class="chip">类型: <strong>${doc.doc_type === "drawing" ? "2D 工程图 (.SLDDRW)" : "3D 零件 (.SLDPRT)"}</strong></div>
+          <div class="chip">容器: <strong>${esc(doc.container_kind)}</strong></div>
+          <div class="chip">大小: <strong>${(doc.size_bytes / 1024).toFixed(1)} KB</strong></div>
+          <div class="chip">内部流: <strong>${doc.stream_count}</strong></div>
+        </div>
+        <div class="tabs">${tabBtns}</div>
+        ${body}
+      `;
+    }
+  </script>
+</body>
+</html>
