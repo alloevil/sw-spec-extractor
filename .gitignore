@@ -11,6 +11,8 @@ dist/
 # Local test samples & exported artifacts
 samples/
 preview_pngs/
+.cad-cache/
+cad-report.json
 
 # Environment & logs
 .env

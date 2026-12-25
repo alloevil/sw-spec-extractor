@@ -1,0 +1,1 @@
+"""Pinned SolidWorks regression corpus."""

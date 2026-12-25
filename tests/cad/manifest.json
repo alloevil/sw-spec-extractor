@@ -1,0 +1,244 @@
+{
+  "archive": {
+    "url": "https://www.nist.gov/document/nist-ftc-ctc-pmi-cad-models",
+    "sha256": "17e14dbf207f447f16e0182a7eda5254ee19afff591dd409b8b510103dd05d10",
+    "size": 60294624
+  },
+  "cases": {
+    "ctc_01": {
+      "sha256": "0557f86aefe6796180416871426dddca83d7ca32bd400770999441aa2705212a",
+      "size": 521280,
+      "member": "NIST-FTC-CTC-PMI-CAD-models/SolidWorks MBD 2018/nist_ctc_01_asme1_rd_sw1802.SLDPRT"
+    },
+    "ctc_02": {
+      "sha256": "a6297b96be3fc01d3967178b9929506b982144f759f6eae171eebb16bd7918a4",
+      "size": 1211931,
+      "member": "NIST-FTC-CTC-PMI-CAD-models/SolidWorks MBD 2018/nist_ctc_02_asme1_rc_sw1802.SLDPRT"
+    },
+    "ctc_03": {
+      "sha256": "beb3db7196158e1cfcb35300b35f68da97a663e0537db28231068af4a75772b3",
+      "size": 412896,
+      "member": "NIST-FTC-CTC-PMI-CAD-models/SolidWorks MBD 2018/nist_ctc_03_asme1_rc_sw1802.SLDPRT"
+    },
+    "ctc_04": {
+      "sha256": "eebfaa9bda53fb7066f71d3f51515e89025880f6f3b6999ade13811c4eb4b6d9",
+      "size": 849634,
+      "member": "NIST-FTC-CTC-PMI-CAD-models/SolidWorks MBD 2018/nist_ctc_04_asme1_rd_sw1802.SLDPRT"
+    },
+    "ctc_05": {
+      "sha256": "f82fa0aad91639b54bdab058aecc3f9576d0ae4634356f16395d7d998e1dc772",
+      "size": 455262,
+      "member": "NIST-FTC-CTC-PMI-CAD-models/SolidWorks MBD 2018/nist_ctc_05_asme1_rd_sw1802.SLDPRT"
+    },
+    "ftc_06": {
+      "sha256": "6612f7bc9b2b15373789afe8032a153d84af7d619dbeb984c3a75cb360456bd3",
+      "size": 610832,
+      "member": "NIST-FTC-CTC-PMI-CAD-models/SolidWorks MBD 2018/nist_ftc_06_asme1_rd_sw1802.SLDPRT"
+    },
+    "ftc_07": {
+      "sha256": "87a31ad519dd5f1aaf423df8af7fd6f8da49f29a9c9fe0c1b136fc16a486ba9b",
+      "size": 1021476,
+      "member": "NIST-FTC-CTC-PMI-CAD-models/SolidWorks MBD 2018/nist_ftc_07_asme1_rd_sw1802.SLDPRT"
+    },
+    "ftc_08": {
+      "sha256": "9b09ab03fb01563c7809f104976b5a5b73a9075ea64db5af79dc487444f025a2",
+      "size": 899165,
+      "member": "NIST-FTC-CTC-PMI-CAD-models/SolidWorks MBD 2018/nist_ftc_08_asme1_rc_sw1802.SLDPRT"
+    },
+    "ftc_09": {
+      "sha256": "17a4ad8ba0a4ac5955b2b5b8e19e90f89be2547680af738de12821ebe1e21f7a",
+      "size": 795987,
+      "member": "NIST-FTC-CTC-PMI-CAD-models/SolidWorks MBD 2018/nist_ftc_09_asme1_rd_sw1802.SLDPRT"
+    },
+    "ftc_10": {
+      "sha256": "0db9f445acab24028cabe56b1110bf9b27419dbdd89d3c3b79e319604f013530",
+      "size": 977559,
+      "member": "NIST-FTC-CTC-PMI-CAD-models/SolidWorks MBD 2018/nist_ftc_10_asme1_rb_sw1802.SLDPRT"
+    },
+    "ftc_11": {
+      "sha256": "07f8b1f55d6adba7c76901bc1655f2d04e14509ffc2d82426c3ce28af67f7db5",
+      "size": 269897,
+      "member": "NIST-FTC-CTC-PMI-CAD-models/SolidWorks MBD 2018/nist_ftc_11_asme1_rb_sw1802.SLDPRT"
+    },
+    "LC1": {
+      "sha256": "11054b5c7eba4487639fd69bcb5ebe5a6fc219145ca541da8934cd750e202a32",
+      "size": 2078357,
+      "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/LCOA-1.SLDDRW",
+      "filename": "LCOA-1.SLDDRW"
+    },
+    "LC2": {
+      "sha256": "d003baf4c1abf2d4555b687017318b16b23e6d9c30b6a46b7bfa03732b1bf633",
+      "size": 2422210,
+      "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/LCSA-1.SLDDRW",
+      "filename": "LCSA-1.SLDDRW"
+    },
+    "LC8": {
+      "sha256": "ba6d0d43c3d7288d39563d81207978487b5024a033ac0ae227a9f04f1656cf59",
+      "size": 316340,
+      "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/Parts/LCMP-101.SLDDRW",
+      "filename": "LCMP-101.SLDDRW"
+    },
+    "LC9": {
+      "sha256": "db082733956922d6c4f03501b16d4ecd1b012a8aa4672d81f0bd0a2228078b77",
+      "size": 352629,
+      "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/Parts/LCSAP-101.SLDDRW",
+      "filename": "LCSAP-101.SLDDRW"
+    },
+    "LC11": {
+      "sha256": "cd5f18cbfbd34771faf63de973e902e48912d34793837e65574f98ecf56eda1b",
+      "size": 574003,
+      "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/Parts/LCSAP-103.SLDDRW",
+      "filename": "LCSAP-103.SLDDRW"
+    },
+    "LC17": {
+      "sha256": "0ae514b74afd6ee61d1da05640e0bc6586bc70c8cdad6e92a1d1a39c13de9bc3",
+      "size": 713382,
+      "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/Parts/LCSAP-202.SLDDRW",
+      "filename": "LCSAP-202.SLDDRW"
+    },
+    "LC20": {
+      "sha256": "678f9f3aa030196b7b138daae16de84b27738dd926d3d2973ac8bb4dfa190912",
+      "size": 206421,
+      "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/Parts/LCSAP-303.SLDDRW",
+      "filename": "LCSAP-303.SLDDRW"
+    },
+    "LC26": {
+      "sha256": "b2cfb0624b82e3f101f1cf3af5044ca8161f3ae5cfb104f92731732213ca1d47",
+      "size": 208652,
+      "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/Parts/LCSAP-502.SLDDRW",
+      "filename": "LCSAP-502.SLDDRW"
+    },
+    "LC30": {
+      "sha256": "35d9e7b4803bd94f17d7ec34ab84df9bd410ebffa7ff7b55aac35c2e674cbb57",
+      "size": 212591,
+      "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/Parts/LCSAP-601.SLDDRW",
+      "filename": "LCSAP-601.SLDDRW"
+    },
+    "CN0": {
+      "sha256": "a8bc9cd811a9ea8dad35e1989a7b0a4edb2d0e90e035e6626599c6a4d54ba6c1",
+      "size": 73147,
+      "url": "https://raw.githubusercontent.com/painezeng/CSharpAndSolidWorks/a4f5332d501b7d67ae4f17bed61d7203a12c9376/CSharpAndSolidWorks/TemplateModel/HoleAutoDimension1.SLDDRW",
+      "filename": "HoleAutoDimension1.SLDDRW"
+    },
+    "CN1": {
+      "sha256": "d056f108969981633d0455beb3edb4d2f252e505c0c98c697c267ad660daa973",
+      "size": 85820,
+      "url": "https://raw.githubusercontent.com/painezeng/CSharpAndSolidWorks/a4f5332d501b7d67ae4f17bed61d7203a12c9376/CSharpAndSolidWorks/TemplateModel/HolePlate-2.SLDDRW",
+      "filename": "HolePlate-2.SLDDRW"
+    },
+    "CN3": {
+      "sha256": "5c7c7cc6f4143635669af4ead0218dd31b8d671c543128d7cbde72cb3ef90f82",
+      "size": 49631,
+      "url": "https://raw.githubusercontent.com/painezeng/CSharpAndSolidWorks/a4f5332d501b7d67ae4f17bed61d7203a12c9376/CSharpAndSolidWorks/TemplateModel/Measure.SLDDRW",
+      "filename": "Measure.SLDDRW"
+    },
+    "CN5": {
+      "sha256": "81e1c9f9e4b7cc02e4132e950aaf3f44b273ff4a314c7e49b33edcf3a4f6f169",
+      "size": 46819,
+      "url": "https://raw.githubusercontent.com/painezeng/CSharpAndSolidWorks/a4f5332d501b7d67ae4f17bed61d7203a12c9376/CSharpAndSolidWorks/TemplateModel/TempAssembly.SLDDRW",
+      "filename": "TempAssembly.SLDDRW"
+    },
+    "CN6": {
+      "sha256": "0c39ff95d0f2af2e1517cfa6a5fa1b5eb2b0eb315501f148fead42dc8403e15e",
+      "size": 114442,
+      "url": "https://raw.githubusercontent.com/painezeng/CSharpAndSolidWorks/a4f5332d501b7d67ae4f17bed61d7203a12c9376/CSharpAndSolidWorks/TemplateModel/replaceDrawingRef/AA(BB)%20-%20%E5%89%AF%E6%9C%AC.slddrw",
+      "filename": "AA(BB) - 副本.slddrw"
+    },
+    "CN8": {
+      "sha256": "f160e79d9babaf30f9efbd1e79671e8c95b935fb0f944d14ec721acd81b97152",
+      "size": 151260,
+      "url": "https://raw.githubusercontent.com/painezeng/CSharpAndSolidWorks/a4f5332d501b7d67ae4f17bed61d7203a12c9376/CSharpAndSolidWorks/TemplateModel/repleaceReference/part1.SLDDRW",
+      "filename": "part1.SLDDRW"
+    },
+    "HT0": {
+      "sha256": "599cf51889d47e9bfddfdc2bd985db502598869649f84084f6af3b4e68d4d670",
+      "size": 194186,
+      "url": "https://raw.githubusercontent.com/HighTorque-Robotics/Panthera-HT_Model/0d81e76ccad34c7587c810b9410076606d1ece12/1_sw2024/v3.1/5047Rotor-Link_Connect.SLDDRW",
+      "filename": "5047Rotor-Link_Connect.SLDDRW"
+    },
+    "HT4": {
+      "sha256": "6ccd13ee926899df9d8a3c266cfe13df9aafc95fa06adb36d1fce6d161c66f7c",
+      "size": 353949,
+      "url": "https://raw.githubusercontent.com/HighTorque-Robotics/Panthera-HT_Model/0d81e76ccad34c7587c810b9410076606d1ece12/1_sw2024/v3.1/6056Stator-Link_Connect_A%20V3.1.SLDDRW",
+      "filename": "6056Stator-Link_Connect_A V3.1.SLDDRW"
+    },
+    "HT9": {
+      "sha256": "113e7f9c8ffa40a1e9d0823397028d684b278b1a1ede492351e7dea9f303efbe",
+      "size": 210747,
+      "url": "https://raw.githubusercontent.com/HighTorque-Robotics/Panthera-HT_Model/0d81e76ccad34c7587c810b9410076606d1ece12/1_sw2024/v3.1/Baselink_A.SLDDRW",
+      "filename": "Baselink_A.SLDDRW"
+    },
+    "HT12": {
+      "sha256": "cf73ddf8627ab2d8f4c26357d04871c431e57519b6b089c673f726f5013e32e0",
+      "size": 246552,
+      "url": "https://raw.githubusercontent.com/HighTorque-Robotics/Panthera-HT_Model/0d81e76ccad34c7587c810b9410076606d1ece12/1_sw2024/v3.1/Gripper-Arm_Connect_A.SLDDRW",
+      "filename": "Gripper-Arm_Connect_A.SLDDRW"
+    },
+    "HT18": {
+      "sha256": "f2f3e189210b32003aa9b0879e5427f7fcf51842c55f3c943dc0417af4d47a39",
+      "size": 275101,
+      "url": "https://raw.githubusercontent.com/HighTorque-Robotics/Panthera-HT_Model/0d81e76ccad34c7587c810b9410076606d1ece12/1_sw2024/v3.1/L1_A%EF%BC%88%E4%BA%8C%E6%AC%A1%E5%8A%A0%E5%B7%A5%EF%BC%89.SLDDRW",
+      "filename": "L1_A（二次加工）.SLDDRW"
+    },
+    "HT20": {
+      "sha256": "d97fae0906eab5af7c11a60ad073cf87f05654f880416fe4a73ef1ae6f2ccdf2",
+      "size": 608800,
+      "url": "https://raw.githubusercontent.com/HighTorque-Robotics/Panthera-HT_Model/0d81e76ccad34c7587c810b9410076606d1ece12/1_sw2024/v3.1/L2_A_V1.1.SLDDRW",
+      "filename": "L2_A_V1.1.SLDDRW"
+    },
+    "HT29": {
+      "sha256": "27e651a3befa836426712071156a49dae030d9f5ce95325a024f579b6e9032e0",
+      "size": 423912,
+      "url": "https://raw.githubusercontent.com/HighTorque-Robotics/Panthera-HT_Model/0d81e76ccad34c7587c810b9410076606d1ece12/1_sw2024/v3.1/L6_Claw_insertsA.SLDDRW",
+      "filename": "L6_Claw_insertsA.SLDDRW"
+    },
+    "HT33": {
+      "sha256": "f6e4955d29a6e83a9c0fdf7073ee94d42604991205190a7b27fd17884739fc94",
+      "size": 155657,
+      "url": "https://raw.githubusercontent.com/HighTorque-Robotics/Panthera-HT_Model/0d81e76ccad34c7587c810b9410076606d1ece12/1_sw2024/v3.1/MGN9%20Rail.SLDDRW",
+      "filename": "MGN9 Rail.SLDDRW"
+    },
+    "DS0": {
+      "sha256": "35be9c8fee94e17d10b7b9337544600e415cbb1375fd141b1e6c5220ce367e78",
+      "size": 96352,
+      "url": "https://raw.githubusercontent.com/fyjgtddco/DSH-SW-and-CAD/8aacee0d3b55f16f3cce13fa49db49aaa3af18fd/engineering/examples/DSH_%E5%85%B3%E8%8A%82%E7%94%B5%E6%9C%BA%E5%A3%B3.SLDDRW",
+      "filename": "DSH_关节电机壳.SLDDRW"
+    },
+    "DS1": {
+      "sha256": "c8fa0ccbcd65fc04b6d40af859304ad8322dc036194e45978eddd0912b01a198",
+      "size": 106291,
+      "url": "https://raw.githubusercontent.com/fyjgtddco/DSH-SW-and-CAD/8aacee0d3b55f16f3cce13fa49db49aaa3af18fd/engineering/examples/DSH_%E5%85%B3%E8%8A%82%E8%BD%B4.SLDDRW",
+      "filename": "DSH_关节轴.SLDDRW"
+    },
+    "DS4": {
+      "sha256": "5aba8ceb1eb05e7c2ede53f6a1d5372010e819d856e432af878918efd20b00eb",
+      "size": 90191,
+      "url": "https://raw.githubusercontent.com/fyjgtddco/DSH-SW-and-CAD/8aacee0d3b55f16f3cce13fa49db49aaa3af18fd/engineering/examples/DSH_%E5%A4%B9%E7%88%AA.SLDDRW",
+      "filename": "DSH_夹爪.SLDDRW"
+    },
+    "HT14": {
+      "sha256": "74a37d5cb5f3d01fabf8a5d3ef14307e21ed75778eb29c80e8f64b9d784ab74d",
+      "size": 261163,
+      "url": "https://raw.githubusercontent.com/HighTorque-Robotics/Panthera-HT_Model/0d81e76ccad34c7587c810b9410076606d1ece12/1_sw2024/v3.1/Gripper_Connect_B.SLDDRW",
+      "filename": "Gripper_Connect_B.SLDDRW"
+    },
+    "HT22": {
+      "sha256": "36e93cae1809c40baddbc6518fc30c562d184061dddf112c8db2f749e7a165d8",
+      "size": 522940,
+      "url": "https://raw.githubusercontent.com/HighTorque-Robotics/Panthera-HT_Model/0d81e76ccad34c7587c810b9410076606d1ece12/1_sw2024/v3.1/L3_A.SLDDRW",
+      "filename": "L3_A.SLDDRW"
+    },
+    "LC14": {
+      "sha256": "baa4e375a67b208e7ea546333106116e534eec9dd33fe7b98480785b3b4ba4b4",
+      "size": 535165,
+      "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/Parts/LCSAP-106.SLDDRW",
+      "filename": "LCSAP-106.SLDDRW"
+    },
+    "LC35": {
+      "sha256": "a9c3330ff3554aa0e0cddd87105aa8381c7ecde9ecfe27f32e7b692fdad4c3a6",
+      "size": 246240,
+      "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/Parts/LCSAP-606.SLDDRW",
+      "filename": "LCSAP-606.SLDDRW"
+    }
+  }
+}

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import math
 import re
 import struct
+from collections.abc import Iterator
 from typing import Any
 
 from .container import Container
@@ -114,50 +116,135 @@ def _sheet_ends(dl: bytes, names: list[str]) -> list[tuple[int, str]]:
     return ends
 
 
+def _view_ends(dl: bytes, sheets: list[tuple[int, str]]) -> list[tuple[int, str]]:
+    """Validate a complete view directory before using its zero-based sheet indices."""
+    if not sheets:
+        return []
+    _, end = read_mfc_cstring(dl, sheets[-1][0])
+    if end + 46 > len(dl):
+        return []
+    # The final sheet trailer includes flags and four doubles before the view count.
+    count, = struct.unpack_from("<I", dl, end + 42)
+    if not count:
+        return []
+    start = end + 46
+    ends = []
+    marker = dl.find(b"\xff\xfe\xff", start)
+    while marker >= 0:
+        # The state name is preceded by a fixed view descriptor. Its text varies
+        # with the model and language and is never used to guess the sheet.
+        if marker >= start + 335 and dl[marker-4:marker] == b"\x01\0\0\0":
+            state, after = read_mfc_cstring(dl, marker)
+            if state and dl.startswith(b"\0\0\0\0\xff\xff\xff\xff", after + 4):
+                index, kind = struct.unpack_from("<II", dl, marker - 335)
+                if index >= len(sheets) or kind not in (2, 3):
+                    return []
+                ends.append((marker, sheets[index][1]))
+                start = after + 12
+        marker = dl.find(b"\xff\xfe\xff", marker + 3)
+    return ends if len(ends) == count else []
+
+
+def _display_header(data: bytes, pos: int) -> tuple[int, int] | None:
+    """Match the CString to a plain, translated or oriented display record."""
+    for kind, size in ((18, 48), (19, 52)):
+        # A transform carries two flags and either 4 or 13 doubles.
+        for extra, prefix in ((0, b"\0\0\0\0"), (34, b"\1\0\0\0\0"), (106, b"\1\0\0\0\1")):
+            start = pos - size - extra
+            if start >= 0 and struct.unpack_from("<I", data, start + 4)[0] == kind:
+                if data.startswith(prefix, start + 32):
+                    return start, kind
+    return None
+
+
+def iter_display_items(
+    container: Container, names: list[str], *, legacy: bool = False
+) -> Iterator[dict[str, Any]]:
+    """Read text (18) and paired symbol names (19) in native stream order."""
+    blob = container.get("Contents/DisplayLists")
+    if blob is None:
+        return
+    dl = blob.data
+    sheets = _sheet_ends(dl, names)
+    aligned = [name for _, name in sheets] == names
+    views = _view_ends(dl, sheets) if aligned and not legacy else []
+    ends = iter(sheets + views)
+    single_sheet = names[0] if len(names) == 1 else None
+    boundary, sheet = next(ends, (len(dl), single_sheet))
+    cursor = 0
+    while (pos := dl.find(b"\xff\xfe\xff", cursor)) >= 0:
+        cursor = pos + 3
+        header = _display_header(dl, pos)
+        if header is None:
+            continue
+        start, kind = header
+        code, _, x, y, z = struct.unpack_from("<II3d", dl, start)
+        if legacy and (kind != 18 or not (16 <= code <= 4096 and -50 <= x <= 50 and -50 <= y <= 50)):
+            continue
+        while pos > boundary:
+            boundary, sheet = next(ends, (len(dl), None))
+        first, end = read_mfc_cstring(dl, pos)
+        record: dict[str, Any] = {
+            "stream": blob.name,
+            "offset": start,
+            "code": code,
+            "sheet_name": sheet,
+            "x_m": x if math.isfinite(x) else None,
+            "y_m": y if math.isfinite(y) else None,
+            "z_m": z if math.isfinite(z) else None,
+            "font_height_mm": _find_preceding_font_height(dl, start),
+        }
+        if views and pos > sheets[-1][0] and boundary < len(dl):
+            record["view_trailer_offset"] = boundary
+            record["sheet_index_offset"] = boundary - 335
+        if dl[start + 32]:
+            n = 13 if dl[start + 36] else 4
+            values = struct.unpack_from(f"<{n}d", dl, start + 37)
+            record["transform"] = [v if math.isfinite(v) else None for v in values]
+            record["string_offset"] = pos
+        if kind == 19:
+            second, end = read_mfc_cstring(dl, end) if first is not None else (None, end)
+            record.update(family=first, symbol=second)
+            strings = (first, second)
+        else:
+            record["text"] = first
+            strings = (first,)
+        if None in strings:
+            if not legacy:
+                yield {**record, "end": None, "error": "invalid length"}
+            continue
+        if any("\ufffd" in s for s in strings if s):
+            record["warning"] = "replacement character"
+        record["end"] = end
+        yield record
+        cursor = end
+
+
+def iter_display_records(
+    container: Container, names: list[str], *, legacy: bool = False
+) -> Iterator[dict[str, Any]]:
+    """Select text records while keeping the normalized drawing interface stable."""
+    for record in iter_display_items(container, names, legacy=legacy):
+        if "text" in record:
+            yield record
+
+
 def extract_displaylist_texts(
     container: Container, *, sheet_names: list[str] | None = None
 ) -> list[dict[str, Any]]:
-    """Extract all text items (type=18) and nearby font heights (type=10) from DisplayLists."""
-    blob = container.get("Contents/DisplayLists")
-    if blob is None:
-        return []
-    dl = blob.data
-    items: list[dict[str, Any]] = []
+    """Build the legacy normalized drawing view from the original records."""
     names = read_sheet_names(container) if sheet_names is None else sheet_names
-    ends = iter(_sheet_ends(dl, names))
-    single_sheet = names[0] if len(names) == 1 else None
-    boundary, sheet = next(ends, (len(dl), single_sheet))
-
-    # Locate type=18 text records: [code u32][18 u32][x f64][y f64][z f64][d3 f64][d4 f64][ff fe ff ...]
-    pos = dl.find(b"\xff\xfe\xff")
-    while pos != -1:
-        if pos >= 48:
-            code, rec_type, x_m, y_m, _z_m, _d3, _d4 = struct.unpack_from("<II5d", dl, pos - 48)
-            if (
-                rec_type == 18
-                and 16 <= code <= 4096
-                and -50.0 <= x_m <= 50.0
-                and -50.0 <= y_m <= 50.0
-            ):
-                txt, end_pos = read_mfc_cstring(dl, pos)
-                if txt is not None:
-                    clean = txt.replace("\r\n", "\n").strip()
-                    if clean:
-                        font_h_mm = _find_preceding_font_height(dl, pos - 48)
-                        while pos > boundary:
-                            boundary, sheet = next(ends, (len(dl), None))
-                        items.append(
-                            {
-                                **({"sheet_name": sheet} if names else {}),
-                                "x_mm": round(x_m * 1000.0, 2),
-                                "y_mm": round(y_m * 1000.0, 2),
-                                "font_height_mm": font_h_mm,
-                                "text": clean,
-                            }
-                        )
-                    pos = dl.find(b"\xff\xfe\xff", end_pos)
-                    continue
-        pos = dl.find(b"\xff\xfe\xff", pos + 3)
+    items = []
+    for rec in iter_display_records(container, names, legacy=True):
+        clean = rec["text"].replace("\r\n", "\n").strip()
+        if clean:
+            items.append({
+                **({"sheet_name": rec["sheet_name"]} if names else {}),
+                "x_mm": round(rec["x_m"] * 1000.0, 2),
+                "y_mm": round(rec["y_m"] * 1000.0, 2),
+                "font_height_mm": rec["font_height_mm"],
+                "text": clean,
+            })
     return items
 
 

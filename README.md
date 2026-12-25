@@ -83,6 +83,16 @@ sw-spec-cli path\to\part.sldprt path\to\drawing.slddrw
 
 Outputs structured JSON containing `technical_requirements`, `custom_properties`, `configurations`, `notes_3d`, `dimxpert_pmi`, `pmi_semantic_db`, and `drawing` text blocks.
 
+### Extract source records before interpreting requirements
+
+```powershell
+sw-spec-cli --raw path\to\drawing.slddrw path\to\part.sldprt
+```
+
+The Python equivalent is `extract_bytes(data, filename)`. This mode preserves display text and symbols, transforms, repeated strings, whitespace, offsets and unrounded coordinates. It also exposes XML elements, linked annotation objects, possible feature strings, decoded DimXpert entities and document properties. It runs without paragraph grouping or requirement classification.
+
+`stream_audit` checks the directory, stream lengths and CRCs for recognized block containers. To retain all decoded stream bytes, including uninterpreted data, use `sw-spec-cli --raw --include-streams FILE` or `extract_bytes(data, filename, include_streams=True)`. These large exports may contain private metadata. Retain the original CAD file as well. See the [field and verification guide](tests/cad/README.md).
+
 ### Reading drawing notes
 
 `drawing.raw_texts` preserves individual text records and their coordinates. The extractor groups nearby lines on the same sheet, joins detached list numbers to their text and looks for Chinese and English manufacturing instructions. It keeps dimensions and empty title fields out of note paragraphs. Check `drawing.spec_candidates` against the original drawing before using the results for manufacturing.
@@ -91,6 +101,15 @@ When the file supplies sheet names, look for `sheet_name` on text records, merge
 
 ---
 
+## CAD regression
+
+```console
+python tests/cad/run.py --fetch --raw-only
+python tests/cad/run.py
+```
+
+The [corpus and review guide](tests/cad/README.md) covers 11 NIST parts and 30 drawings. The first command downloads missing fixtures into `.cad-cache/` and checks extraction. The second runs offline and checks the legacy analysis as well. A passing regression means the reviewed baseline is stable. Open questions about completeness appear separately in `cad-report.json`. Use `--strict` to fail on those review items.
+
 ## Repository Structure
 
 | Path | Purpose | Committed to Git |
@@ -98,6 +117,7 @@ When the file supplies sheet names, look for `sheet_name` on text records, merge
 | `src/sw_spec_extractor/container.py` | SolidWorks 2015+ block & pre-2015 OLE2 container parser | Yes |
 | `src/sw_spec_extractor/properties.py` | Summary, custom/config properties, materials, mass, embeddings | Yes |
 | `src/sw_spec_extractor/notes.py` | 3D Notes (`moGenericText_c`), `PMISemanticDataDB`, DimXpert PMI | Yes |
+| `src/sw_spec_extractor/evidence.py` | Stream audit, XML inventory and linked annotation objects | Yes |
 | `src/sw_spec_extractor/drawing.py` | `.slddrw` `DisplayLists` text extraction & paragraph merging | Yes |
 | `src/sw_spec_extractor/images.py` | Embedded PNG extraction (`PreviewPNG`, `ModelBasedImages`, sheets) | Yes |
 | `src/sw_spec_extractor/analyzer.py` | Unified extraction pipeline & `sw-spec-cli` entrypoint | Yes |
@@ -105,6 +125,7 @@ When the file supplies sheet names, look for `sheet_name` on text records, merge
 | `src/sw_spec_extractor/static/index.html` | Drag-and-drop Web UI frontend | Yes |
 | `tests/test_extractor.py` | Unit tests & integration test suite | Yes |
 | `tests/test_drawing.py` | Drawing note, title field and sheet attribution tests | Yes |
+| `tests/cad/` | Pinned sample manifest, extraction checks, PDF references and regression snapshots | Yes |
 | `assets/readme/` | Project-native SVG hero, architecture diagram & UI screenshot | Yes |
 | `samples/`, `preview_pngs/` | Local sample CAD files & exported PNGs | **No (`.gitignore`)** |
 

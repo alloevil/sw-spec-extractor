@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import sys
 from pathlib import Path
 from typing import Any
 
-from .container import parse_container_bytes
-from .drawing import extract_drawing_info, is_spec_text
+from .container import Container, parse_container_bytes
+from .drawing import extract_drawing_info, is_spec_text, iter_display_items, read_sheet_names
+from .evidence import audit_streams, embedded_objects, xml_inventory
 from .images import extract_images
-from .notes import extract_3d_notes_and_comments, extract_dimxpert_pmi, extract_pmi_semantic_db
+from .notes import (
+    extract_3d_notes_and_comments, extract_dimxpert_pmi, extract_pmi_semantic_db, iter_feature_strings,
+)
 from .properties import read_properties
 
 
@@ -23,24 +28,18 @@ def _detect_doc_type(filename: str, container_blobs: set[str]) -> str:
     return "part"
 
 
-def analyze_bytes(
-    data: bytes,
-    filename: str = "document.sldprt",
-    *,
-    include_images_base64: bool = False,
+def _document(
+    container: Container, data: bytes, filename: str, include_images_base64: bool,
+    entities: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Analyze a SolidWorks file from raw bytes and return structured JSON-ready data."""
-    container = parse_container_bytes(data, filename=filename)
     blob_names = {b.name for b in container.blobs}
     doc_type = _detect_doc_type(filename, blob_names)
 
     props = read_properties(container, raw_bytes=data)
-    notes_3d = extract_3d_notes_and_comments(container)
-    dimxpert = extract_dimxpert_pmi(container)
-    pmi_db = extract_pmi_semantic_db(container)
+    dimxpert = extract_dimxpert_pmi(container, entities=entities)
     images = extract_images(container, include_base64=include_images_base64)
 
-    result: dict[str, Any] = {
+    return {
         "file": filename,
         "doc_type": doc_type,
         "size_bytes": len(data),
@@ -51,15 +50,56 @@ def analyze_bytes(
         "custom_properties": props["custom_properties"],
         "configurations": props["configurations"],
         "embeddings": props["embeddings"],
-        "notes_3d": notes_3d,
         "dimxpert_pmi": dimxpert,
-        "pmi_semantic_db": pmi_db,
         "images": [
             {k: v for k, v in img.items() if k != "bytes"}
             for img in images
         ],
     }
 
+
+def extract_bytes(
+    data: bytes, filename: str = "document.sldprt", *, include_streams: bool = False
+) -> dict[str, Any]:
+    """Collect source evidence without merging text, selecting notes or inferring requirements."""
+    container = parse_container_bytes(data, filename=filename)
+    entities: list[dict[str, Any]] = []
+    result = _document(container, data, filename, False, entities)
+    sheets = read_sheet_names(container)
+    items = list(iter_display_items(container, sheets))
+    strings = list(iter_feature_strings(container))
+    result.update(
+        sha256=hashlib.sha256(data).hexdigest(),
+        stream_audit=audit_streams(data, container),
+        streams=[
+            {"name": b.name, "size": len(b.data), "sha256": hashlib.sha256(b.data).hexdigest(),
+             **({"base64": base64.b64encode(b.data).decode("ascii")} if include_streams else {})}
+            for b in container.blobs
+        ],
+        sheet_names=sheets,
+        display_records=[item for item in items if "text" in item],
+        display_symbols=[item for item in items if "symbol" in item],
+        feature_strings=strings,
+        embedded_objects=embedded_objects(container, strings),
+        xml_streams=xml_inventory(container),
+        dimxpert_entities=entities,
+    )
+    return result
+
+
+def analyze_bytes(
+    data: bytes,
+    filename: str = "document.sldprt",
+    *,
+    include_images_base64: bool = False,
+) -> dict[str, Any]:
+    """Analyze a SolidWorks file from raw bytes and return structured JSON-ready data."""
+    container = parse_container_bytes(data, filename=filename)
+    result = _document(container, data, filename, include_images_base64)
+    doc_type = result["doc_type"]
+    notes_3d = extract_3d_notes_and_comments(container)
+    result["notes_3d"] = notes_3d
+    result["pmi_semantic_db"] = extract_pmi_semantic_db(container)
     if doc_type == "drawing":
         result["drawing"] = extract_drawing_info(container)
 
@@ -67,7 +107,7 @@ def analyze_bytes(
     unified_specs: list[dict[str, str | None]] = []
     for n in notes_3d:
         unified_specs.append({"source": n["kind"], "text": n["text"]})
-    for cp in props["custom_properties"]:
+    for cp in result["custom_properties"]:
         name, value = cp["name"].lower(), cp["value"]
         explicit = any(k in name for k in ("技术", "说明", "要求", "note", "spec", "remark", "备注"))
         if not value or not (explicit or "desc" in name or "描述" in name):
@@ -99,8 +139,14 @@ def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     args = sys.argv[1:]
-    if not args:
-        print("Usage: sw-spec-cli <file_or_dir> [...]", file=sys.stderr)
+    raw_only = "--raw" in args
+    if raw_only:
+        args.remove("--raw")
+    include_streams = "--include-streams" in args
+    if include_streams:
+        args.remove("--include-streams")
+    if not args or (include_streams and not raw_only):
+        print("Usage: sw-spec-cli [--raw [--include-streams]] <file_or_dir> [...]", file=sys.stderr)
         raise SystemExit(2)
 
     targets: list[Path] = []
@@ -112,5 +158,12 @@ def main() -> None:
         else:
             targets.append(p)
     unique = list({str(t.resolve()).lower(): t for t in targets}.values())
-    reports = [analyze_file(t) for t in unique]
-    print(json.dumps(reports, ensure_ascii=False, indent=2))
+    # Write one document at a time. The optional full-stream output can be large.
+    print("[")
+    for index, target in enumerate(unique):
+        if index:
+            print(",")
+        report = (extract_bytes(target.read_bytes(), target.name, include_streams=include_streams)
+                  if raw_only else analyze_file(target))
+        json.dump(report, sys.stdout, ensure_ascii=False, indent=2)
+    print("]")
