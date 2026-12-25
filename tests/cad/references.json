@@ -1,0 +1,538 @@
+{
+  "LC1": {
+    "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/PDF/LCOA-1.PDF",
+    "sha256": "0a943923e7e105c1c3b10f5c73ff8dc8f5d40560ca586e7fe39ab75d512655d8",
+    "page": 1,
+    "pages": 2,
+    "finish": [
+      "MACHINED SURFACE FINISHES",
+      "125"
+    ],
+    "phrases": [
+      "MACHINED SURFACE FINISHES",
+      "125",
+      "MACHINED FILLET RADII .015-.030",
+      "REMOVE BURRS AND BREAK SHARP EDGES",
+      "DIMENSION LIMITS HELD AFTER PLATING",
+      "DO NOT SCALE DRAWING"
+    ],
+    "views": {
+      "Sheet1": [
+        1,
+        "LCSA-6"
+      ],
+      "Sheet2": [
+        5,
+        "LCSA-5LCSA-2LCSA-1LCSA-4LCSA-3"
+      ]
+    }
+  },
+  "LC2": {
+    "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/PDF/LCSA-1.PDF",
+    "sha256": "366fc6f5ae668f503d58fc03672ac2fedbae32004f03b2ac8d1e5a1b71a766b7",
+    "page": 1,
+    "pages": 2,
+    "finish": [
+      "MACHINED SURFACE FINISHES",
+      "125"
+    ],
+    "phrases": [
+      "MACHINED SURFACE FINISHES",
+      "125",
+      "MACHINED FILLET RADII .015-.030",
+      "REMOVE BURRS AND BREAK SHARP EDGES",
+      "DIMENSION LIMITS HELD AFTER PLATING",
+      "DO NOT SCALE DRAWING"
+    ],
+    "views": {
+      "Sheet1": [
+        39,
+        "BB12222016AA4117158211310145236253031182428297268SECTIONA-A119SECTIONB-B19322327"
+      ],
+      "Sheet2": [
+        9,
+        "2X2.752X9.75010.25011.7514.0014.7851°TRIMETRICVIEW1SCALE1:2"
+      ]
+    }
+  },
+  "LC8": {
+    "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/PDF/LCMP-101.PDF",
+    "sha256": "b6db81697fd3ea6a14a8088193bae262072b63aa746c061dd2c3df709ed71f16",
+    "page": 1,
+    "pages": 1,
+    "finish": [
+      "MACHINED SURFACE FINISHES",
+      "125"
+    ],
+    "phrases": [
+      "MACHINED SURFACE FINISHES",
+      "125",
+      "MACHINED FILLET RADII .015-.030",
+      "REMOVE BURRS AND BREAK SHARP EDGES",
+      "DIMENSION LIMITS HELD AFTER PLATING",
+      "DO NOT SCALE DRAWING"
+    ]
+  },
+  "LC9": {
+    "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/PDF/LCSAP-101.PDF",
+    "sha256": "1c6e5aeb2696c8ed5bb7cc311be00b6d9d1b6df75ddb4093eb0d4e54ffe03154",
+    "page": 1,
+    "pages": 1,
+    "finish": [
+      "MACHINED SURFACE FINISHES",
+      "125"
+    ],
+    "phrases": [
+      "MACHINED SURFACE FINISHES",
+      "125",
+      "MACHINED FILLET RADII .015-.030",
+      "REMOVE BURRS AND BREAK SHARP EDGES",
+      "DIMENSION LIMITS HELD AFTER PLATING",
+      "DO NOT SCALE DRAWING"
+    ]
+  },
+  "LC11": {
+    "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/PDF/LCSAP-103.PDF",
+    "sha256": "8f807251277115017f8834513e541a8b12d3c4d0854f3a33ca328fdd8bc7fa13",
+    "page": 1,
+    "pages": 1,
+    "finish": [
+      "MACHINED SURFACE FINISHES",
+      "125"
+    ],
+    "phrases": [
+      "MACHINED SURFACE FINISHES",
+      "125",
+      "MACHINED FILLET RADII .015-.030",
+      "REMOVE BURRS AND BREAK SHARP EDGES",
+      "DIMENSION LIMITS HELD AFTER PLATING",
+      "DO NOT SCALE DRAWING"
+    ]
+  },
+  "LC17": {
+    "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/PDF/LCSAP-202.PDF",
+    "sha256": "65064d9cd20157e7872687ed93aed5e00d12d62ac0eeda6ad0edad7e20c71009",
+    "page": 1,
+    "pages": 1,
+    "finish": [
+      "MACHINED SURFACE FINISHES",
+      "125"
+    ],
+    "phrases": [
+      "MACHINED SURFACE FINISHES",
+      "125",
+      "MACHINED FILLET RADII .015-.030",
+      "REMOVE BURRS AND BREAK SHARP EDGES",
+      "DIMENSION LIMITS HELD AFTER PLATING",
+      "DO NOT SCALE DRAWING"
+    ]
+  },
+  "LC20": {
+    "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/PDF/LCSAP-303.PDF",
+    "sha256": "ac4ad2c387b8837614619c2ca3d82feff70cbfafba91bbcfbed6e0603b69edc5",
+    "page": 1,
+    "pages": 1,
+    "finish": [
+      "MACHINED SURFACE FINISHES",
+      "125"
+    ],
+    "phrases": [
+      "MACHINED SURFACE FINISHES",
+      "125",
+      "MACHINED FILLET RADII .015-.030",
+      "REMOVE BURRS AND BREAK SHARP EDGES",
+      "DIMENSION LIMITS HELD AFTER PLATING",
+      "DO NOT SCALE DRAWING"
+    ]
+  },
+  "LC26": {
+    "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/PDF/LCSAP-502.PDF",
+    "sha256": "7ed46c3164cd6f94520ac6d5e7d4efda573cdbb406b13515db23022bc1db61fe",
+    "page": 1,
+    "pages": 1,
+    "finish": [
+      "MACHINED SURFACE FINISHES",
+      "125"
+    ],
+    "phrases": [
+      "MACHINED SURFACE FINISHES",
+      "125",
+      "MACHINED FILLET RADII .015-.030",
+      "REMOVE BURRS AND BREAK SHARP EDGES",
+      "DIMENSION LIMITS HELD AFTER PLATING",
+      "DO NOT SCALE DRAWING"
+    ]
+  },
+  "LC30": {
+    "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/PDF/LCSAP-601.PDF",
+    "sha256": "9d6f5bf7173e409d17bb729a318b6b9fc435cf2c6dd993ad2161e5853d30fbe1",
+    "page": 1,
+    "pages": 1,
+    "finish": [
+      "MACHINED SURFACE FINISHES",
+      "125"
+    ],
+    "phrases": [
+      "MACHINED SURFACE FINISHES",
+      "125",
+      "MACHINED FILLET RADII .015-.030",
+      "REMOVE BURRS AND BREAK SHARP EDGES",
+      "DIMENSION LIMITS HELD AFTER PLATING",
+      "DO NOT SCALE DRAWING"
+    ]
+  },
+  "LC14": {
+    "url": "https://raw.githubusercontent.com/MasonVB/LC/f0eb69b0ae6c40f204311b65f9ca62f6ef34e51e/Drawing%20Files/PDF/LCSAP-106.PDF",
+    "sha256": "35fb54217bcbdef52e395655ce7ebf6cf6d466df48079915b4ac27d5f11d97b0",
+    "page": 1,
+    "pages": 1,
+    "finish": [
+      "MACHINED SURFACE FINISHES",
+      "125"
+    ],
+    "phrases": [
+      "MACHINED SURFACE FINISHES",
+      "125",
+      "MACHINED FILLET RADII .015-.030",
+      "REMOVE BURRS AND BREAK SHARP EDGES",
+      "DIMENSION LIMITS HELD AFTER PLATING",
+      "DO NOT SCALE DRAWING"
+    ]
+  },
+  "ctc_01": {
+    "url": "https://www.nist.gov/system/files/documents/noindex/2022/04/06/nist_ctc_01_asme1_rd.pdf",
+    "sha256": "5f71e173eff4381afb5dc79d9ff44d213f436a59519bd2142746f378f7d70e93",
+    "page": 1,
+    "unit": "mm",
+    "datums": "ABC",
+    "tolerances": [
+      [
+        "Flatness",
+        0.2
+      ]
+    ]
+  },
+  "ctc_02": {
+    "url": "https://www.nist.gov/system/files/documents/noindex/2022/04/06/nist_ctc_02_asme1_rc.pdf",
+    "sha256": "e9aabbf22d9f05b6d3ee40288b10ff99837af203033afbd80a3bcc5754159672",
+    "page": 1,
+    "unit": "mm",
+    "datums": "ABC",
+    "tolerances": [
+      [
+        "LineProfile",
+        0.25
+      ]
+    ],
+    "stream": "Contents/Config-0-ResolvedFeatures",
+    "offsets": [
+      28605,
+      42933
+    ],
+    "clauses": [
+      "57e19de4c3b7e9ee5c34b4a9fa7996e63ee60bd6e0dfcbe19858115398ce36b3",
+      "185d9eeaac820df5abc9a7431fef3990e5b3d5bafb25b5a640f2dd33733a6c07",
+      "1a2d5696971723109bde6d0c37807ac4f807a7e142c90ded262fa68bae15de0a"
+    ],
+    "transcription": "Page 1 shows an open arc, line profile, at 0.25 A B C. The previous SurfaceProfile transcription was incorrect."
+  },
+  "ctc_03": {
+    "url": "https://www.nist.gov/system/files/documents/noindex/2022/04/06/nist_ctc_03_asme1_rc.pdf",
+    "sha256": "675698e729f756659fa99f04ceb065bc3f1445e1219f16841a2877b2499f5491",
+    "page": 1,
+    "unit": "in",
+    "datums": "ABCDEF",
+    "tolerances": [
+      [
+        "Flatness",
+        0.005
+      ],
+      [
+        "Angularity",
+        0.04
+      ]
+    ]
+  },
+  "ctc_04": {
+    "url": "https://www.nist.gov/system/files/documents/noindex/2022/04/06/nist_ctc_04_asme1_rd.pdf",
+    "sha256": "20cadec4d310beb86df89cda103149184c0612e3004dd3eec8d88ce354ea536a",
+    "page": 1,
+    "unit": "mm",
+    "datums": "ABCDEFGH",
+    "tolerances": [
+      [
+        "SurfaceProfile",
+        0.5
+      ]
+    ]
+  },
+  "ctc_05": {
+    "url": "https://www.nist.gov/system/files/documents/noindex/2022/04/06/nist_ctc_05_asme1_rd.pdf",
+    "sha256": "82eeafd5167ab590d6e1dc6ecce65aaecff322ecc6069ee6616accda941cee8f",
+    "page": 1,
+    "unit": "in",
+    "datums": "A",
+    "tolerances": [
+      [
+        "Circularity",
+        0.002
+      ],
+      [
+        "Straightness",
+        0.005
+      ]
+    ]
+  },
+  "ftc_06": {
+    "url": "https://www.nist.gov/system/files/documents/noindex/2022/04/06/nist_ftc_06_asme1_rd.pdf",
+    "sha256": "501a976013cb1e2c13bfc998b5dfa010b064945a1f0a1eaa303a59d96ddc893c",
+    "page": 1,
+    "unit": "in",
+    "datums": "ABCDF",
+    "tolerances": [
+      [
+        "Flatness",
+        0.01
+      ],
+      [
+        "SurfaceProfile",
+        0.05
+      ]
+    ],
+    "stream": "Contents/Config-0-ResolvedFeatures",
+    "offsets": [
+      3340,
+      39402
+    ],
+    "clauses": [
+      "14cf47359e0a7fbd55716e78fdc50f6019b0efccfd9741c03cdcc883338f23ce",
+      "813a04bd08bb03cac0f4cc2f6ae662a09a4bcdc82934d7f46fa8bd80320cfe02",
+      "b1e44171a655ee3c8e1562684becfbc79b3478157cb481b16392e4ae1cb6e847",
+      "03a5fc3dc43a7cc46972a4ededed7c77c797dacccc9f10d4ba5913cb30d5f23a",
+      "8f4c0f610fef27671189eb0436d069fb903acd8fa7b44a773f753f39c34e5cba"
+    ],
+    "embedded_frame_clause": 4,
+    "embedded_frame": {
+      "id": 600,
+      "items": [
+        [
+          "GTOL",
+          "SPROF"
+        ],
+        ".05",
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  },
+  "ftc_07": {
+    "url": "https://www.nist.gov/system/files/documents/noindex/2022/04/06/nist_ftc_07_asme1_rd.pdf",
+    "sha256": "fcb214aa1aee70040b11eed88b65ebe42104f2ce1d0e94cb06668a75f8ec2456",
+    "page": 1,
+    "unit": "in",
+    "datums": "ABC",
+    "tolerances": [
+      [
+        "SurfaceProfile",
+        0.06
+      ],
+      [
+        "SurfaceProfile",
+        0.015
+      ]
+    ],
+    "transcription": "Page 1, clause 5: the hexagon reads ST. The PDF text layer gives a question mark.",
+    "stream": "Contents/Config-0-ResolvedFeatures",
+    "offsets": [
+      3347
+    ],
+    "clauses": [
+      "14cf47359e0a7fbd55716e78fdc50f6019b0efccfd9741c03cdcc883338f23ce",
+      "813a04bd08bb03cac0f4cc2f6ae662a09a4bcdc82934d7f46fa8bd80320cfe02",
+      "b1e44171a655ee3c8e1562684becfbc79b3478157cb481b16392e4ae1cb6e847",
+      "03a5fc3dc43a7cc46972a4ededed7c77c797dacccc9f10d4ba5913cb30d5f23a",
+      "96d3e3244c671ff9cd15100ebbff30c02d4188c1fd1d62907cf1286fa82f560a",
+      "8f4c0f610fef27671189eb0436d069fb903acd8fa7b44a773f753f39c34e5cba"
+    ],
+    "embedded_frame_clause": 4,
+    "embedded_frame": {
+      "id": 248,
+      "items": [
+        [
+          "GTOL",
+          "SPROF"
+        ],
+        ".06",
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  },
+  "ftc_08": {
+    "url": "https://www.nist.gov/system/files/documents/noindex/2022/04/06/nist_ftc_08_asme1_rc.pdf",
+    "sha256": "db962fc2527457ef5226a1f9d0083b898e86f6622f63b91e9ffa42b1df6b30bf",
+    "page": 1,
+    "unit": "in",
+    "datums": "ABC",
+    "tolerances": [
+      [
+        "Flatness",
+        0.03
+      ],
+      [
+        "Flatness",
+        0.015
+      ],
+      [
+        "SurfaceProfile",
+        0.06
+      ]
+    ],
+    "stream": "Contents/Config-0-ResolvedFeatures",
+    "offsets": [
+      1994,
+      58782
+    ],
+    "clauses": [
+      "14cf47359e0a7fbd55716e78fdc50f6019b0efccfd9741c03cdcc883338f23ce",
+      "813a04bd08bb03cac0f4cc2f6ae662a09a4bcdc82934d7f46fa8bd80320cfe02",
+      "b1e44171a655ee3c8e1562684becfbc79b3478157cb481b16392e4ae1cb6e847",
+      "03a5fc3dc43a7cc46972a4ededed7c77c797dacccc9f10d4ba5913cb30d5f23a",
+      "24ef672fb5df427e8c64d360fcf118e79394536b323ab17fe2b18a1f571d7500",
+      "8f4c0f610fef27671189eb0436d069fb903acd8fa7b44a773f753f39c34e5cba"
+    ],
+    "embedded_frame_clause": 4,
+    "embedded_frame": {
+      "id": 385,
+      "items": [
+        [
+          "GTOL",
+          "SPROF"
+        ],
+        ".06",
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  },
+  "ftc_09": {
+    "url": "https://www.nist.gov/system/files/documents/noindex/2022/04/06/nist_ftc_09_asme1_rd.pdf",
+    "sha256": "148d43b816d8844b877baf948765896d58cb642d9b0b9c6a7e5f22853914f3ea",
+    "page": 1,
+    "unit": "in",
+    "datums": "ABC",
+    "tolerances": [
+      [
+        "Flatness",
+        0.01
+      ],
+      [
+        "SurfaceProfile",
+        0.05
+      ]
+    ],
+    "stream": "Contents/Config-0-ResolvedFeatures",
+    "offsets": [
+      2921,
+      34988
+    ],
+    "clauses": [
+      "14cf47359e0a7fbd55716e78fdc50f6019b0efccfd9741c03cdcc883338f23ce",
+      "813a04bd08bb03cac0f4cc2f6ae662a09a4bcdc82934d7f46fa8bd80320cfe02",
+      "b1e44171a655ee3c8e1562684becfbc79b3478157cb481b16392e4ae1cb6e847",
+      "aaa212f6a202fe08c723e5f67785aceca888944e5072a48e1251ad450bae43ee",
+      "940669792aa76ef891888827c72eaa9350efaeb985008c5321020ff1cbb75dde",
+      "8f4c0f610fef27671189eb0436d069fb903acd8fa7b44a773f753f39c34e5cba"
+    ]
+  },
+  "ftc_10": {
+    "url": "https://www.nist.gov/system/files/documents/noindex/2022/04/06/nist_ftc_10_asme1_rb.pdf",
+    "sha256": "fdb17aa687bde85db25899e4110588586e228e0a186ea160045095a3009be482",
+    "page": 1,
+    "unit": "mm",
+    "datums": "ABC",
+    "tolerances": [
+      [
+        "Flatness",
+        0.2
+      ],
+      [
+        "SurfaceProfile",
+        1.2
+      ],
+      [
+        "SurfaceProfile",
+        1.5
+      ]
+    ],
+    "stream": "Contents/Config-0-ResolvedFeatures",
+    "offsets": [
+      3347,
+      47759
+    ],
+    "clauses": [
+      "14cf47359e0a7fbd55716e78fdc50f6019b0efccfd9741c03cdcc883338f23ce",
+      "813a04bd08bb03cac0f4cc2f6ae662a09a4bcdc82934d7f46fa8bd80320cfe02",
+      "daf1100b3985221d4dcd51ae6dcfa0a28d07920b42808e851c759a2f05f26ae7",
+      "ecdefdc668f703921384bacb100ff76bb59adf7b097c978303648df25ed0b6fc",
+      "03a5fc3dc43a7cc46972a4ededed7c77c797dacccc9f10d4ba5913cb30d5f23a",
+      "467c24943a010adc27b19983c031b2b483a32af4fa34fc9be91857a38f3633c7"
+    ],
+    "embedded_frame_clause": 5,
+    "embedded_frame": {
+      "id": 394,
+      "items": [
+        [
+          "GTOL",
+          "SPROF"
+        ],
+        "1.5",
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  },
+  "ftc_11": {
+    "url": "https://www.nist.gov/system/files/documents/noindex/2022/04/06/nist_ftc_11_asme1_rb.pdf",
+    "sha256": "f15690050edb2a673b92d31733be86fac207a16a8716b21f13ccd757a002392c",
+    "page": 1,
+    "unit": "mm",
+    "datums": "AB",
+    "tolerances": [
+      [
+        "Circularity",
+        1.2
+      ]
+    ],
+    "difference": "Page 1, clause 4: DIRECTLY- TOLERANCED in PDF, DIRECTLYTOLERANCED in native text.",
+    "stream": "Contents/Config-0-ResolvedFeatures",
+    "offsets": [
+      11923,
+      43093
+    ],
+    "clauses": [
+      "14cf47359e0a7fbd55716e78fdc50f6019b0efccfd9741c03cdcc883338f23ce",
+      "813a04bd08bb03cac0f4cc2f6ae662a09a4bcdc82934d7f46fa8bd80320cfe02",
+      "b1e44171a655ee3c8e1562684becfbc79b3478157cb481b16392e4ae1cb6e847",
+      "33aa9db1e0d9d662ea367a48bd18864f8ef485826b50aaa21810902858373560",
+      "467c24943a010adc27b19983c031b2b483a32af4fa34fc9be91857a38f3633c7"
+    ]
+  },
+  "CN6": {
+    "source": "Images/Sheet_0 and Images/Sheet_1, visually checked dimension labels.",
+    "views": {
+      "图纸1": [
+        2,
+        "22.9126.65"
+      ],
+      "图纸2": [
+        1,
+        "22.91"
+      ]
+    }
+  }
+}

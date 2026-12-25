@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import struct
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from .container import Container
@@ -14,8 +14,8 @@ DIMXPERT_ROOT_SIG = b"\x06Entity%PrizMetrik.GdtAnalysisSupport.GdtPart"
 DIMXPERT_LIST_SECTIONS = ("Features", "RelatedObjects", "Annotations")
 
 
-def read_mfc_cstring(buf: bytes, off: int) -> tuple[str | None, int]:
-    """Decode an MFC CArchive UTF-16LE CString prefixed by FF FE FF."""
+def _cstring_span(buf: bytes, off: int) -> tuple[int | None, int]:
+    """Locate a length-prefixed MFC CArchive UTF-16LE payload."""
     if off + 4 > len(buf) or buf[off : off + 3] != b"\xff\xfe\xff":
         return None, off
     p = off + 3
@@ -37,7 +37,41 @@ def read_mfc_cstring(buf: bytes, off: int) -> tuple[str | None, int]:
     end = p + 2 * char_count
     if end > len(buf):
         return None, off
-    return buf[p:end].decode("utf-16-le", errors="replace"), end
+    return p, end
+
+
+def read_mfc_cstring(buf: bytes, off: int) -> tuple[str | None, int]:
+    """Decode an MFC CArchive UTF-16LE CString prefixed by FF FE FF."""
+    start, end = _cstring_span(buf, off)
+    if start is None:
+        return None, off
+    return buf[start:end].decode("utf-16-le", errors="replace"), end
+
+
+def iter_feature_strings(container: Container) -> Iterator[dict[str, Any]]:
+    """Inventory possible CStrings, including repeats and untyped class references.
+
+    A prefix can occur in unrelated binary data. Never skip ahead by a speculative
+    length or promote a match to a note. Offsets refer to the decoded stream.
+    """
+    for blob in container.blobs:
+        if "ResolvedFeatures" not in blob.name:
+            continue
+        data = blob.data
+        pos = data.find(b"\xff\xfe\xff")
+        while pos != -1:
+            start, end = _cstring_span(data, pos)
+            record: dict[str, Any] = {"stream": blob.name, "offset": pos}
+            if start is None:
+                record["error"] = "invalid length"
+            else:
+                record["end"] = end
+                try:
+                    record["text"] = data[start:end].decode("utf-16-le")
+                except UnicodeDecodeError:
+                    record["error"] = "invalid UTF-16LE"
+            yield record
+            pos = data.find(b"\xff\xfe\xff", pos + 1)
 
 
 def extract_3d_notes_and_comments(container: Container) -> list[dict[str, str]]:
@@ -238,7 +272,9 @@ class _DotNetReader:
         return ent
 
 
-def extract_dimxpert_pmi(container: Container) -> list[dict[str, Any]]:
+def extract_dimxpert_pmi(
+    container: Container, *, entities: list[dict[str, Any]] | None = None
+) -> list[dict[str, Any]]:
     """Extract DimXpert PMI features and annotations from SWIFT/Config*-Schema* streams."""
     schemas: list[dict[str, Any]] = []
     for blob in container.blobs:
@@ -247,10 +283,15 @@ def extract_dimxpert_pmi(container: Container) -> list[dict[str, Any]]:
         idx = blob.data.find(DIMXPERT_ROOT_SIG)
         if idx == -1:
             continue
+        reader = _DotNetReader(blob.data, idx)
         try:
-            root = _DotNetReader(blob.data, idx).read_entity()
-        except ValueError:
+            root = reader.read_entity()
+        except ValueError as exc:
+            if entities is not None:
+                entities.append({"stream": blob.name, "offset": idx, "error": str(exc)})
             continue
+        if entities is not None:
+            entities.append({"stream": blob.name, "offset": idx, "end": reader.pos, "root": asdict(root)})
 
         feat_names = {fid: f.object_name for fid, f in root.identified_children("Features") if fid}
 
