@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import struct
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -137,6 +138,23 @@ class _PmiEntity:
         tail = self.type_name.rsplit(".", 1)[-1]
         return tail[3:] if tail.startswith(("Gdt", "Geo")) else tail
 
+    @property
+    def object_name(self) -> str:
+        return self.strings.get("ObjectName") or self.strings.get("Name", "")
+
+    def identified_children(self, section: str) -> Iterator[tuple[str, _PmiEntity]]:
+        # A complete DimXpert list stores IDs in a parallel table of (ID, type).
+        # Partial lists may contain external references, so don't guess their order.
+        children = self.children.get(section, [])
+        refs = self.refs.get(section, [])
+        aligned = len(refs) == len(children) and all(
+            ref_type.partition(",")[0] == child.type_name
+            for (_, ref_type), child in zip(refs, children)
+        )
+        for index, child in enumerate(children):
+            ref_id = refs[index][0] if aligned else ""
+            yield ref_id or child.strings.get("Id", ""), child
+
 
 class _DotNetReader:
     """Self-describing .NET BinaryWriter reader for PrizMetrik DimXpert streams."""
@@ -234,35 +252,32 @@ def extract_dimxpert_pmi(container: Container) -> list[dict[str, Any]]:
         except ValueError:
             continue
 
-        feat_names: dict[str, str] = {}
-        features_out: list[dict[str, str]] = []
-        for f in root.children.get("Features", []):
-            fid = f.strings.get("Id", "")
-            fname = f.strings.get("Name", "")
-            if fid:
-                feat_names[fid] = fname
-            features_out.append({"id": fid, "kind": f.short_kind, "name": fname})
+        feat_names = {fid: f.object_name for fid, f in root.identified_children("Features") if fid}
 
         ann_out: list[dict[str, Any]] = []
-        for a in root.children.get("Annotations", []):
-            target_names = [feat_names.get(fid, fid) for fid, _ in a.refs.get("Features", [])]
+        for aid, a in root.identified_children("Annotations"):
+            target_names = [feat_names.get(fid) or fid for fid, _ in a.refs.get("Features", [])]
             ann_out.append(
                 {
-                    "id": a.strings.get("Id", ""),
+                    "id": aid,
                     "kind": a.short_kind,
-                    "name": a.strings.get("Name", ""),
+                    "name": a.object_name,
                     "features": target_names,
                     "tolerance": a.doubles.get("Tolerance"),
                     "plus_tol": a.doubles.get("PlusTolerance"),
                     "minus_tol": a.doubles.get("MinusTolerance"),
-                    "datum_label": a.strings.get("Label") or a.strings.get("DatumLabel"),
+                    "datum_label": (
+                        a.strings.get("DatumIdentifier")
+                        or a.strings.get("Label")
+                        or a.strings.get("DatumLabel")
+                    ),
                 }
             )
 
         schemas.append(
             {
                 "stream": blob.name,
-                "feature_count": len(features_out),
+                "feature_count": len(root.children.get("Features", [])),
                 "annotation_count": len(ann_out),
                 "annotations": ann_out,
             }
