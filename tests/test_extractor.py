@@ -9,11 +9,18 @@ import threading
 import unittest
 import urllib.request
 from pathlib import Path
+from unittest.mock import patch
 
 from sw_spec_extractor.analyzer import analyze_bytes, analyze_file
-from sw_spec_extractor.container import ContainerError, parse_container_bytes
+from sw_spec_extractor.container import Blob, Container, ContainerError, parse_container_bytes
 from sw_spec_extractor.drawing import merge_text_paragraphs
-from sw_spec_extractor.notes import read_mfc_cstring
+from sw_spec_extractor.notes import (
+    DIMXPERT_ROOT_SIG,
+    _DotNetReader,
+    _PmiEntity,
+    extract_dimxpert_pmi,
+    read_mfc_cstring,
+)
 from sw_spec_extractor.webui import create_server
 
 DEFAULT_SAMPLES = Path(
@@ -59,6 +66,56 @@ class UnitTests(unittest.TestCase):
             parse_container_bytes(b"not a solidworks file", "bad.sldprt")
 
 
+class DimXpertTests(unittest.TestCase):
+    def extract(self, root: _PmiEntity) -> list[dict]:
+        blob = Blob("SWIFT/Config0-Schema1", DIMXPERT_ROOT_SIG, "block")
+        with patch.object(_DotNetReader, "read_entity", return_value=root):
+            (schema,) = extract_dimxpert_pmi(Container("test.sldprt", "block", [blob]))
+        return schema["annotations"]
+
+    def test_maps_reference_ids_object_names_and_datum_identifier(self) -> None:
+        plane = _PmiEntity("GdtPlane", "", 1, strings={"ObjectName": "Plane1"})
+        datum = _PmiEntity(
+            "GdtDatum", "", 1,
+            strings={"ObjectName": "Datum1", "DatumIdentifier": "A"},
+            refs={"Features": [("F1", "GdtPlane"), ("F2", "GdtPlane")]},
+        )
+        root = _PmiEntity(
+            "GdtPart", "", 1,
+            refs={
+                "Features": [("F1", "GdtPlane,assembly")],
+                "Annotations": [("A1", "GdtDatum")],
+            },
+            children={"Features": [plane], "Annotations": [datum]},
+        )
+        (annotation,) = self.extract(root)
+        self.assertEqual(annotation["id"], "A1")
+        self.assertEqual(annotation["name"], "Datum1")
+        self.assertEqual(annotation["datum_label"], "A")
+        self.assertEqual(annotation["features"], ["Plane1", "F2"])
+
+    def test_preserves_inline_fields_and_avoids_misaligned_reference_ids(self) -> None:
+        plane = _PmiEntity("GdtPlane", "", 1, strings={"Id": "F1", "Name": "Top"})
+        datum = _PmiEntity(
+            "GdtDatum", "", 1,
+            strings={"Id": "A1", "Name": "Datum1", "DatumLabel": "B"},
+            refs={"Features": [("F1", "GdtPlane")]},
+        )
+        other = _PmiEntity("GdtDatum", "", 1, strings={"Label": "C"})
+        root = _PmiEntity(
+            "GdtPart", "", 1,
+            refs={
+                "Features": [("F9", "GdtPlane"), ("F8", "GdtPlane")],
+                "Annotations": [("A9", "GdtDatum"), ("A8", "GdtFlatness")],
+            },
+            children={"Features": [plane], "Annotations": [datum, other]},
+        )
+        first, second = self.extract(root)
+        self.assertEqual((first["id"], first["name"], first["datum_label"]), ("A1", "Datum1", "B"))
+        self.assertEqual(first["features"], ["Top"])
+        self.assertEqual((second["id"], second["datum_label"]), ("", "C"))
+
+
 @unittest.skipUnless(DEFAULT_SAMPLES.is_dir(), "Real SolidWorks sample directory not present")
 class SampleIntegrationTests(unittest.TestCase):
     def test_2d_drawing_lego_brick(self) -> None:
@@ -81,6 +138,12 @@ class SampleIntegrationTests(unittest.TestCase):
         self.assertTrue(any(p["name"] == "Part Number" and p["value"] == "NIST PMI FTC 08 ASME1" for p in res["custom_properties"]))
         self.assertEqual(res["configurations"][0]["material"]["name"], "ABS")
         self.assertEqual(res["dimxpert_pmi"][0]["annotation_count"], 54)
+        annotations = res["dimxpert_pmi"][0]["annotations"]
+        self.assertTrue(all(a["id"] and a["name"] for a in annotations))
+        self.assertEqual(len({a["id"] for a in annotations}), 54)
+        datums = [a for a in annotations if a["kind"] == "Datum"]
+        self.assertCountEqual([a["datum_label"] for a in datums], list("ABCDEFGHJKL"))
+        self.assertEqual(next(a["features"] for a in datums if a["datum_label"] == "A"), ["Plane1"])
 
     def test_3d_part_chinese_2025_and_pre2015_ole2(self) -> None:
         arm = analyze_file(DEFAULT_SAMPLES / "arm_outer.sldprt")
