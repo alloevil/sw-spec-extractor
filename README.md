@@ -83,6 +83,12 @@ sw-spec-cli path\to\part.sldprt path\to\drawing.slddrw
 
 Outputs structured JSON containing `technical_requirements`, `custom_properties`, `configurations`, `notes_3d`, `dimxpert_pmi`, `pmi_semantic_db`, and `drawing` text blocks.
 
+### Reading drawing notes
+
+`drawing.raw_texts` preserves individual text records and their coordinates. The extractor groups nearby lines on the same sheet, joins detached list numbers to their text and looks for Chinese and English manufacturing instructions. It keeps dimensions and empty title fields out of note paragraphs. Check `drawing.spec_candidates` against the original drawing before using the results for manufacturing.
+
+When the file supplies sheet names, look for `sheet_name` on text records, merged blocks and drawing requirements. Some multi-sheet files store view annotations after the sheet lists. If the extractor cannot identify their sheet, it returns `null` and keeps those records separate. Without sheet metadata it uses the original single-sheet layout.
+
 ---
 
 ## Repository Structure
@@ -98,6 +104,7 @@ Outputs structured JSON containing `technical_requirements`, `custom_properties`
 | `src/sw_spec_extractor/webui.py` | Local HTTP server & API (`/api/analyze-upload`, `/api/scan-path`) | Yes |
 | `src/sw_spec_extractor/static/index.html` | Drag-and-drop Web UI frontend | Yes |
 | `tests/test_extractor.py` | Unit tests & integration test suite | Yes |
+| `tests/test_drawing.py` | Drawing note, title field and sheet attribution tests | Yes |
 | `assets/readme/` | Project-native SVG hero, architecture diagram & UI screenshot | Yes |
 | `samples/`, `preview_pngs/` | Local sample CAD files & exported PNGs | **No (`.gitignore`)** |
 

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .container import parse_container_bytes
-from .drawing import extract_drawing_info
+from .drawing import extract_drawing_info, is_spec_text
 from .images import extract_images
 from .notes import extract_3d_notes_and_comments, extract_dimxpert_pmi, extract_pmi_semantic_db
 from .properties import read_properties
@@ -64,16 +64,26 @@ def analyze_bytes(
         result["drawing"] = extract_drawing_info(container)
 
     # Build a unified "technical_requirements" view across 3D notes, 2D spec blocks, and custom properties
-    unified_specs: list[dict[str, str]] = []
+    unified_specs: list[dict[str, str | None]] = []
     for n in notes_3d:
         unified_specs.append({"source": n["kind"], "text": n["text"]})
     for cp in props["custom_properties"]:
-        if any(k in cp["name"].lower() for k in ("技术", "说明", "要求", "note", "spec", "remark", "desc", "备注", "描述")):
-            if cp["value"]:
-                unified_specs.append({"source": f"CustomProperty:{cp['name']}", "text": cp["value"]})
+        name, value = cp["name"].lower(), cp["value"]
+        explicit = any(k in name for k in ("技术", "说明", "要求", "note", "spec", "remark", "备注"))
+        if not value or not (explicit or "desc" in name or "描述" in name):
+            continue
+        # Drawing templates often use Description for the part title or a placeholder.
+        if doc_type == "drawing":
+            if not value.strip(" \t\r\n-—") or (not explicit and not is_spec_text(value)):
+                continue
+        unified_specs.append({"source": f"CustomProperty:{cp['name']}", "text": value})
     if doc_type == "drawing":
         for blk in result["drawing"]["spec_candidates"]:
-            unified_specs.append({"source": "2D Drawing Spec Block", "text": blk["text"]})
+            unified_specs.append({
+                "source": "2D Drawing Spec Block",
+                "sheet_name": blk.get("sheet_name"),
+                "text": blk["text"],
+            })
     result["technical_requirements"] = unified_specs
 
     return result

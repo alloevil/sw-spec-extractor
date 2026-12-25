@@ -293,9 +293,14 @@
       renderDetail();
     };
 
+    function specSource(spec) {
+      if (!("sheet_name" in spec)) return spec.source;
+      return "二维工程图 · " + (spec.sheet_name || "图纸页未确定");
+    }
+
     window.copySpecs = function() {
       const doc = state.docs[state.selected];
-      const txt = (doc.technical_requirements || []).map(s => `[${s.source}]\n${s.text}`).join("\n\n");
+      const txt = (doc.technical_requirements || []).map(s => `[${specSource(s)}]\n${s.text}`).join("\n\n");
       navigator.clipboard.writeText(txt || "(无)");
       setStatus("已复制技术要求文本到剪贴板");
     };
@@ -320,7 +325,7 @@
           </div>
           ${specs.length ? specs.map(s => `
             <div class="card">
-              <h3><span>${esc(s.source)}</span></h3>
+              <h3><span>${esc(specSource(s))}</span></h3>
               <pre class="spec-box">${esc(s.text)}</pre>
             </div>
           `).join("") : `<div class="card"><p style="color:var(--muted);margin:0;">未识别到显式“技术要求”段落。若为二维工程图，请切换至「二维图全部文本」核对所有原始文本。</p></div>`}
@@ -352,14 +357,14 @@
             </div>
             <div class="card">
               <h3>智能合并段落 (${blocks.length})</h3>
-              <table><tr><th>坐标 (mm)</th><th>行数</th><th>技术要求候选</th><th>合并文本</th></tr>
-                ${blocks.map(b => `<tr><td style="white-space:nowrap;">(${b.x_mm}, ${b.y_mm})</td><td>${b.line_count}</td><td>${b.is_spec_candidate ? "是" : "-"}</td><td><pre class="spec-box">${esc(b.text)}</pre></td></tr>`).join("")}
+              <table><tr><th>图纸页</th><th>坐标 (mm)</th><th>行数</th><th>技术要求候选</th><th>合并文本</th></tr>
+                ${blocks.map(b => `<tr><td>${esc(b.sheet_name || "未确定")}</td><td style="white-space:nowrap;">(${b.x_mm}, ${b.y_mm})</td><td>${b.line_count}</td><td>${b.is_spec_candidate ? "是" : "-"}</td><td><pre class="spec-box">${esc(b.text)}</pre></td></tr>`).join("")}
               </table>
             </div>
             <div class="card">
               <h3>原始 DisplayLists 文本 (${raw.length})</h3>
-              <table><tr><th>坐标 (mm)</th><th>字高 (mm)</th><th>文本</th></tr>
-                ${raw.map(t => `<tr><td>(${t.x_mm}, ${t.y_mm})</td><td>${t.font_height_mm ?? "-"}</td><td>${esc(t.text)}</td></tr>`).join("")}
+              <table><tr><th>图纸页</th><th>坐标 (mm)</th><th>字高 (mm)</th><th>文本</th></tr>
+                ${raw.map(t => `<tr><td>${esc(t.sheet_name || "未确定")}</td><td>(${t.x_mm}, ${t.y_mm})</td><td>${t.font_height_mm ?? "-"}</td><td>${esc(t.text)}</td></tr>`).join("")}
               </table>
             </div>
           `;
