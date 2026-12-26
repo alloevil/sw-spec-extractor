@@ -305,6 +305,38 @@
       setStatus("已复制技术要求文本到剪贴板");
     };
 
+    function sourceEvidence(doc) {
+      const dims = doc.dimension_evidence;
+      function datumText(d) {
+        return (d.members || [d]).map((v,i) => v.text + (d.modifiers[i]?.text || "")).filter(Boolean).join("-");
+      }
+      const cards = (doc.swift_prefix || []).map(s => `
+        <div class="card">
+          <h3>SWIFT 前段公差框 · ${esc(s.stream)}（${s.frames.length}）</h3>
+          <p>保留源文件的显示值。对象状态和特征关联待核验，部分记录可能也出现在 DimXpert 中。</p>
+          <table><tr><th>偏移</th><th>符号</th><th>公差及修饰符</th><th>基准</th></tr>
+          ${s.frames.map(f => `<tr><td>${esc(f.offset)}</td><td>${esc(f.symbol)}</td>
+            ${f.error ? `<td colspan="2">${esc(f.error)}</td>` :
+            `<td>${esc(f.values.map(v => v.text + v.modifier.text +
+                (v.projected ? " 投影 " + v.projected.text : "") +
+                (v.unequal ? " U " + v.unequal.text : "")).filter(Boolean).join(" | "))}</td>
+             <td>${esc(f.datums.map(datumText).join(" | "))}</td>`}</tr>`).join("")}
+          </table>
+          ${s.diagnostics.length ? `<details><summary>名称和警告原文（未绑定）</summary>
+            ${s.diagnostics.map(d => `<p>${esc(d.offset)} · ${esc(d.text)}</p>`).join("")}</details>` : ""}
+        </div>`).join("");
+      if (!dims || !(dims.xml.length || dims.display.length)) return cards;
+      return cards + `<div class="card">
+        <h3>尺寸来源核对</h3>
+        <p>显示流与 XML 分列，数值相近不能确定是否属于同一尺寸。</p>
+        ${dims.display.length ? `<details open><summary>带 ± 的显示文本（${dims.display.length}）</summary>
+          <table>${dims.display.map(r => `<tr><td>${esc(r.offset)}</td><td>${esc(r.text)}</td></tr>`).join("")}</table></details>` : ""}
+        <details><summary>XML 尺寸（${dims.xml.length}）</summary>
+        <table><tr><th>父对象</th><th>名称</th><th>原文</th></tr>
+        ${dims.xml.map(r => `<tr><td>${esc(r.owner)}</td><td>${esc(r.name)}</td><td>${esc(r.text)}</td></tr>`).join("")}</table>
+        </details></div>`;
+    }
+
     function renderDetail() {
       const doc = state.docs[state.selected];
       if (!doc) return;
@@ -326,6 +358,7 @@
           ${specs.length ? specs.map(s => `
             <div class="card">
               <h3><span>${esc(specSource(s))}</span></h3>
+              ${s.offsets ? `<small>${esc(s.stream)} · 偏移 ${esc(s.offsets.join(", "))}</small>` : ""}
               <pre class="spec-box">${esc(s.text)}</pre>
             </div>
           `).join("") : `<div class="card"><p style="color:var(--muted);margin:0;">未识别到显式“技术要求”段落。若为二维工程图，请切换至「二维图全部文本」核对所有原始文本。</p></div>`}
@@ -372,6 +405,7 @@
           const dx = doc.dimxpert_pmi || [];
           const pmi = doc.pmi_semantic_db || [];
           body = `
+            ${sourceEvidence(doc)}
             <div class="card">
               <h3>DimXpert PMI (${dx.reduce((a,s)=>a+s.annotation_count,0)} 条)</h3>
               ${dx.length ? dx.map(s => `

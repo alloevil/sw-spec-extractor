@@ -18,6 +18,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(HERE.parent)]
 
 from cad.checks import check_case
+from cad.recovery import LABELS, check_current
 from sw_spec_extractor import analyze_bytes, extract_bytes
 
 
@@ -55,7 +56,9 @@ def load_inputs():
         for name in ("manifest", "baseline", "references")
     ]
     cases = manifest["cases"]
-    if (len(cases) != 41 or len({v["sha256"] for v in cases.values()}) != 41
+    if (set(LABELS) != {key for key in references if key.startswith("LC") and "url" in references[key]}
+            or sum(sum(p.values()) for v in LABELS.values() for p in v["pages"]) != 180
+            or len(cases) != 41 or len({v["sha256"] for v in cases.values()}) != 41
             or sum("member" in v for v in cases.values()) != 11 or cases.keys() != baseline.keys()
             or not references.keys() <= cases.keys()
             or sum("url" in r for r in references.values()) != 21
@@ -66,6 +69,18 @@ def load_inputs():
             or sum(len(r.get("clauses", [])) for r in references.values()) != 37):
         raise ValueError("incomplete corpus or reference inventory")
     return manifest, baseline, references
+
+
+def check_document(key, data, filename, baseline, reference, raw_only):
+    original = extract_bytes(data, filename, include_recovery=False)
+    if original["sha256"] != hashlib.sha256(data).hexdigest() or original["file"] != filename:
+        raise ValueError("source identity mismatch")
+    legacy = None if raw_only else analyze_bytes(data, filename, include_recovery=False)
+    report = check_case(data, original, legacy, baseline, reference)
+    raw = extract_bytes(data, filename)
+    current = None if raw_only else analyze_bytes(data, filename)
+    check_current(key, data, raw, current, original, legacy, reference, report)
+    return report
 
 
 def run(cache, fetch=False, raw_only=False):
@@ -87,11 +102,7 @@ def run(cache, fetch=False, raw_only=False):
                 data = verify(parts.read(ref["member"]), ref)
             else:
                 data = cached(cache / (name + ".slddrw"), ref, fetch)
-            raw = extract_bytes(data, filename)
-            if raw["sha256"] != ref["sha256"] or raw["file"] != filename:
-                raise ValueError("source identity mismatch")
-            analysis = None if raw_only else analyze_bytes(data, filename)
-            case = check_case(data, raw, analysis, baseline[name], references.get(name))
+            case = check_document(name, data, filename, baseline[name], references.get(name), raw_only)
         except Exception as exc:
             case = {"errors": [f"{type(exc).__name__}: {exc}"], "review": [], "counts": {}}
         totals.update(case["counts"])
@@ -111,9 +122,12 @@ def run(cache, fetch=False, raw_only=False):
         parts.close()
     failed = sum(bool(c["errors"]) for c in results.values())
     return {
-        "scope": "extraction" if raw_only else "extraction + legacy analysis",
+        "scope": "extraction" if raw_only else "extraction + legacy and current analysis",
         "regression": {"passed": len(results) - failed, "failed": failed},
         "completeness": "unverified",
+        "without_external_pdf": sorted(k for k, ref in manifest["cases"].items()
+                                       if "member" not in ref and "url" not in references.get(k, {})),
+        "native_review": [k for k, result in results.items() if result.get("native_review")],
         "counts": dict(totals),
         "review": dict(issues),
         "cases": results,
@@ -121,7 +135,7 @@ def run(cache, fetch=False, raw_only=False):
 
 
 def exit_code(report, strict):
-    return int(bool(report["regression"]["failed"] or (strict and report["review"])))
+    return int(bool(report["regression"]["failed"] or (strict and (report["review"] or report.get("native_review")))))
 
 
 def main():

@@ -324,3 +324,38 @@ def extract_dimxpert_pmi(
             }
         )
     return schemas
+
+
+def _note_key(text: str) -> str:
+    # Keep punctuation, including hyphens. Formatting is removed on a comparison copy.
+    return " ".join(re.sub(r"</?FONT\b[^>]*>", "", text, flags=re.I).split())
+
+
+def corroborated_notes(container: Container, xml_notes: set[str], existing: list[dict]) -> list[dict]:
+    """Recover numbered general notes stored via MFC class references.
+
+    Require a complete XML Note match. Do not promote arbitrary untyped CStrings or
+    try to reconstruct a missing object ID from adjacency.
+    """
+    keys = {_note_key(t) for t in xml_notes}
+    keys.difference_update(_note_key(n["text"]) for n in existing)
+    if not keys:
+        return []
+    found = {}
+    for row in iter_feature_strings(container):
+        text = row.get("text", "").strip()
+        if not text or "\x00" in text:
+            continue
+        plain = re.sub(r"</?FONT\b[^>]*>", "", text, flags=re.I)
+        if not re.match(r"^(?:(?:GENERAL\s+)?NOTES?\b|技术要求|技术说明)", plain, re.I):
+            continue
+        if not re.search(r"(?m)^\s*1[.、）)](?!\d)\s*\S", plain):
+            continue
+        key = _note_key(text)
+        if key not in keys:
+            continue
+        item = found.setdefault((row["stream"], text), {
+            "stream": row["stream"], "kind": "3D Note (XML + CString)", "text": text, "offsets": [],
+        })
+        item["offsets"].append(row["offset"])
+    return list(found.values())

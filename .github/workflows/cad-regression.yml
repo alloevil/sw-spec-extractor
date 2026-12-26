@@ -31,8 +31,10 @@ jobs:
           key: cad-v1-${{ hashFiles('tests/cad/manifest.json') }}
       - name: Check extraction on all 41 files
         run: python tests/cad/run.py --fetch --raw-only --report reports/extraction.json
-      - name: Check legacy analysis separately
+      - name: Check frozen and current analysis
         run: python tests/cad/run.py --report reports/regression.json
+      - name: Exercise recovery and fault injection on pinned files
+        run: python tests/cad/pinned_recovery.py -v
       - name: Publish results including open review items
         if: always()
         uses: actions/upload-artifact@v4

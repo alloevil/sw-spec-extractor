@@ -357,3 +357,41 @@ def extract_drawing_info(container: Container) -> dict[str, Any]:
         "merged_blocks": paragraphs,
         "spec_candidates": spec_candidates,
     }
+
+
+def finish_pairs(items: list[dict], xml_notes: set[str]) -> list[dict]:
+    """Join split title-block notes only with independent text and layout evidence."""
+    pairs = []
+    for i, label in enumerate(items[:-1]):
+        title = label.get("text", "").strip()
+        if not re.fullmatch(r"(?:machined )?surface finish(?:es)?\s*[:：]?|表面粗糙度\s*[:：]?", title, re.I):
+            continue
+        sheet, height = label.get("sheet_name"), label.get("font_height_mm")
+        if not sheet or not height or title not in xml_notes or "transform" in label:
+            continue
+        if label.get("x_m") is None or label.get("y_m") is None:
+            continue
+
+        # A value immediately to the right, within one text height vertically.
+        # Bound the horizontal distance using the label length in ems. Reject
+        # competing numbers, even when only one has a matching XML Note.
+        nearby = []
+        for row in items:
+            if (row.get("sheet_name") != sheet or row.get("z_m") != label.get("z_m")
+                    or row.get("view_trailer_offset") != label.get("view_trailer_offset")
+                    or "transform" in row or row.get("x_m") is None or row.get("y_m") is None):
+                continue
+            if not re.fullmatch(r"(?:Ra\s*)?\d+(?:[.,]\d+)?", row.get("text", "").strip(), re.I):
+                continue
+            dx = (row["x_m"] - label["x_m"]) * 1000 / height
+            dy = abs(row["y_m"] - label["y_m"]) * 1000 / height
+            if 0.4 * len(title) <= dx <= len(title) + 2 and dy <= 1.05:
+                nearby.append(row)
+        if len(nearby) != 1 or nearby[0] is not items[i+1]:
+            continue
+        value = nearby[0]
+        text = value["text"].strip()
+        if text in xml_notes and value.get("font_height_mm") == height:
+            pairs.append({"source": "Drawing finish pair", "sheet_name": sheet, "text": title+"\n"+text,
+                          "stream": "Contents/DisplayLists", "offsets": [label["offset"], value["offset"]]})
+    return pairs

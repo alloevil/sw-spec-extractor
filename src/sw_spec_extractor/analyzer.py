@@ -10,13 +10,14 @@ from pathlib import Path
 from typing import Any
 
 from .container import Container, parse_container_bytes
-from .drawing import extract_drawing_info, is_spec_text, iter_display_items, read_sheet_names
-from .evidence import audit_streams, embedded_objects, xml_inventory
+from .drawing import extract_drawing_info, finish_pairs, is_spec_text, iter_display_items, read_sheet_names
+from .evidence import audit_streams, dimension_evidence, embedded_objects, xml_inventory
 from .images import extract_images
 from .notes import (
-    extract_3d_notes_and_comments, extract_dimxpert_pmi, extract_pmi_semantic_db, iter_feature_strings,
+    corroborated_notes, extract_3d_notes_and_comments, extract_dimxpert_pmi, extract_pmi_semantic_db, iter_feature_strings,
 )
 from .properties import read_properties
+from .swift import swift_prefix
 
 
 def _detect_doc_type(filename: str, container_blobs: set[str]) -> str:
@@ -59,12 +60,14 @@ def _document(
 
 
 def extract_bytes(
-    data: bytes, filename: str = "document.sldprt", *, include_streams: bool = False
+    data: bytes, filename: str = "document.sldprt", *, include_streams: bool = False, include_recovery: bool = True
 ) -> dict[str, Any]:
     """Collect source evidence without merging text, selecting notes or inferring requirements."""
     container = parse_container_bytes(data, filename=filename)
     entities: list[dict[str, Any]] = []
     result = _document(container, data, filename, False, entities)
+    if include_recovery:
+        result["swift_prefix"] = swift_prefix(container)
     sheets = read_sheet_names(container)
     items = list(iter_display_items(container, sheets))
     strings = list(iter_feature_strings(container))
@@ -92,6 +95,7 @@ def analyze_bytes(
     filename: str = "document.sldprt",
     *,
     include_images_base64: bool = False,
+    include_recovery: bool = True,
 ) -> dict[str, Any]:
     """Analyze a SolidWorks file from raw bytes and return structured JSON-ready data."""
     container = parse_container_bytes(data, filename=filename)
@@ -104,7 +108,7 @@ def analyze_bytes(
         result["drawing"] = extract_drawing_info(container)
 
     # Build a unified "technical_requirements" view across 3D notes, 2D spec blocks, and custom properties
-    unified_specs: list[dict[str, str | None]] = []
+    unified_specs: list[dict[str, Any]] = []
     for n in notes_3d:
         unified_specs.append({"source": n["kind"], "text": n["text"]})
     for cp in result["custom_properties"]:
@@ -125,7 +129,22 @@ def analyze_bytes(
                 "text": blk["text"],
             })
     result["technical_requirements"] = unified_specs
+    if not include_recovery:
+        return result
 
+    result["swift_prefix"] = swift_prefix(container)
+    xml = xml_inventory(container)
+    xml_notes = {(n["text"] or "").strip() for s in xml if s["stream"] == "swXmlContents/KeyWords"
+                 for n in s["nodes"] if n["tag"] == "Note"}
+    if doc_type == "drawing":
+        records = list(iter_display_items(container, result["drawing"]["sheet_names"]))
+        unified_specs.extend(finish_pairs(records, xml_notes))
+    elif doc_type == "part":
+        for note in corroborated_notes(container, xml_notes, notes_3d):
+            notes_3d.append(note)
+            unified_specs.append({"source": note["kind"], "text": note["text"],
+                                  "stream": note["stream"], "offsets": note["offsets"]})
+        result["dimension_evidence"] = dimension_evidence(xml, list(iter_display_items(container, [])))
     return result
 
 
