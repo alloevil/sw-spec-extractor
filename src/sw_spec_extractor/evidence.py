@@ -212,5 +212,5 @@ def dimension_evidence(xml: list[dict], items: list[dict]) -> dict:
                                "name": node["attributes"].get("Name"), "text": node["text"]})
     return {"xml": dimensions, "display": [
         {k: row[k] for k in ("stream", "offset", "end", "text")}
-        for row in items if "±" in row.get("text", "")
+        for row in items if "±" in (row.get("text") or "")
     ]}

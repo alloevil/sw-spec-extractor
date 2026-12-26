@@ -26,18 +26,18 @@ python tests/cad/run.py --raw-only --strict --report .cad-cache/review.json
 
 ## Independent checks for recovered records
 
-The runner replays extraction and analysis with `include_recovery=False` against the unchanged hashes and issue codes. It then runs the default API. The complete default raw result must equal the replay plus separately checked SWIFT evidence. The complete default analysis must equal the replay plus precisely enumerated additions from source records and references. A dropped, reordered or unexpected row fails. No matching entries are removed from the actual output before comparison. The original PDF check runs again for changed requirements. Per-case `legacy_review` and `resolved_legacy_issues` record the difference. The current `review` and separate `native_review` both block strict mode.
+The runner replays extraction and analysis with `include_recovery=False` against the unchanged hashes and issue codes. It then runs the default API. The complete default raw result must equal the replay plus separately checked SWIFT evidence. The complete default analysis must equal the replay plus precisely enumerated additions from source records and references. A dropped, reordered or unexpected row fails. No matching entries are removed from the actual output before comparison. The original PDF check runs again for changed requirements. Per-case `legacy_review` and `resolved_legacy_issues` record the difference. Strict mode fails if any of `review`, `native_review`, `material_review` or `without_external_pdf` is nonempty.
 
 - For CTC-02 and FTC-11 check both source offsets, one recovered block in each analysis view and the original punctuation. The PDF comparison still reports FTC-11 clause 4. A separate test demonstrates that inserting one hyphen on a comparison copy accounts for the discrepancy.
 - For the 10 LC drawings with PDFs, [lc_labels.json](lc_labels.json) is a count of full lines selected from the PDF text layers by [pdf_labels.py](pdf_labels.py). It covers LC identifiers, drawing filenames, the finish label and value, and a continuation notice. Match the multiset of (sheet, trimmed text), including duplicates. The 180 occurrences define a narrow subset of 12 pages. To verify the labels, install PyMuPDF separately and run `python tests/cad/pdf_labels.py PDF_DIR` with files named LC1.pdf, LC2.pdf, etc. The script checks hashes and page counts and never reads CAD output.
-- LC35 has the same split label and value supported by native text and geometry only. The report lists all 20 drawings without an external PDF. For these files check directory entries, sheet attribution and the PNG header and IHDR CRC for each declared sheet. These internal checks cannot verify visual content or recall.
+- LC35 has the same split label and value supported by native text and geometry only. The report lists all 20 drawings without an external PDF. For these files check directory entries, sheet attribution and each declared preview, including PNG chunk CRCs, IDAT decompression, row lengths, filter bytes and IEND. The decoder targets the 8-bit non-interlaced layouts in this sample set. These internal checks cannot verify visual content or recall.
 - Compare literal UTF-16 GTOL symbols before the SWIFT root with the parser inventory and read decoded tokens back from their offsets. Check known compound datums, modifiers, projected zones and unequal tolerances in the pinned tests. A frame is presentation evidence. Repeated or inactive frames can exist. Never add this count to the 423 typed annotations.
 - Reject omissions, extra requirements, bad offsets, altered source fields and unsupported frame layouts in the test corpus. The supplementary tests require the verified CAD cache. Regular unittest discovery remains independent of these fixtures.
 
 ## Raw output
 
 - `stream_audit` compares block directory entries with payload offsets, names, lengths and CRCs. Unsupported layouts, including OLE2, remain explicitly unchecked. The optional flag `--raw --include-streams` puts decoded bytes in each `streams[].base64` value. They may contain sensitive metadata. Preserve the native file for container-level inspection.
-- `display_records` and `display_symbols` hold type-18 text and paired type-19 tokens, respectively. Sort the two lists together by `offset` to inspect drawing order. `transform` preserves four or thirteen doubles when present. Coordinates remain in their native frame. Nearby font height is an estimate. For multi-sheet views, the reader validates all sheet trailers, the declared view count and the indices. Missing or inconsistent evidence leaves the sheet unknown. The legacy normalized drawing interface retains its previous grouping behavior.
+- `display_records` and `display_symbols` hold type-18 text and paired type-19 tokens, respectively. Sort the two lists together by `offset` to inspect drawing order. `transform` preserves four or thirteen doubles when present. Coordinates remain in their native frame. Nearby font height is an estimate. For multi-sheet views, the reader validates all sheet trailers, the declared view count and the indices. Missing or inconsistent evidence leaves the sheet unknown. The historical replay retains its previous grouping behavior. Default analysis carries verified view ownership and source offsets into normalized rows and blocks. Each view annotation remains isolated so that overlapping local coordinates cannot merge text across views.
 - `xml_streams` preserves XML nodes from swXmlContents in source order, with attributes, text, tail and zero-based parent indices. XML text follows standard XML decoding. The original bytes remain available through the optional stream export.
 - `feature_strings` lists possible MFC CStrings. Prefixes can occur in unrelated binary data. Failed lengths or decoding are reported with offsets. Neither a match nor a decoding failure establishes a note count. `embedded_objects` preserves the original reference location and links a unique object ID within the same stream. Supported display operations are decoded in declared order. Broken references and unsupported operations carry errors.
 - `dimxpert_entities` includes the parsed SWIFT tree before field selection and reports errors on recognized but unreadable roots. The legacy semantic database heuristic, note selection, paragraph merging and keyword rules are excluded from raw mode.
@@ -53,6 +53,32 @@ Open reviews are tracked separately.
 - CTC-02 shows line profile 0.25 (open arc, `LPROF`). The earlier transcription called it surface profile. FTC-10 shows flatness 0.2 (`FLAT`). Both symbol/value pairs are present in the display stream. Neither has a corresponding typed row in the SWIFT projection. Keep the display evidence and the structured association separate.
 - FTC-11 clause 4 differs by a hyphen between the PDF and the native records. LC9 has a second sheet preview containing a template despite one sheet in the directory and PDF.
 - The two missing general notes and ten PDF-backed finish pairs are present in the default analysis. The historical replay continues to reproduce those omissions. Raw extraction keeps the label and number independently.
+
+## Drawing acceptance beyond the snapshots
+
+| Evidence | Scope | Gate |
+| --- | --- | --- |
+| View directory and previously checked pages | LC1, LC2 and CN6 | Match all 57 annotations by original order, coordinates, text, offsets and sheet in raw and merged drawing views. Keep identical strings on different pages distinct. |
+| Display symbols | All 30 drawings | Require all 236 source tokens in analysis in raw order, including separate diameter and plus/minus tokens. Never bind a symbol to a dimension from adjacency alone. |
+| Material notes | 10 LC PDFs, LC35 and 8 HT drawings | Check a unique same-sheet label and complete XML-backed text, or a numbered alloy clause and a separate grade note. The PDF verifier also checks first-page material labels and lines. LC35 has internal support only. The same-revision laser DXF has educational notices but no corresponding material note. |
+| Companion DWG exports | DS0, DS1 and DS4 | Compare 62 nonempty top-level MTEXT occurrences per file, trimmed with duplicates retained, on 图纸1. The three preview PNGs are identical. Their DWG texts differ at the numeric weight field. |
+| Embedded previews | CN0, CN1, CN5 and CN8 | Check selected readable labels, repeats and diameter counts. CN3 shows geometry without visible labels and is a negative control. CN6 retains its separate two-page checks. |
+| Internal XML | 10 HT files | Compare the entire technical note once per sheet against the analysis. Count 97 printed numbered lines and preserve numbering gaps. This is a consistency check only. |
+
+The new counters overlap earlier populations. Do not sum them to estimate corpus recall. Twenty drawings still lack a companion PDF, including the three with DWG text checks. The UI reports the LC9 preview discrepancy without inferring a second page.
+
+Two material discrepancies require a drawing owner. HT0 has 5052-H32 in its instruction and 6061 in the separate note. HT20 has 5052-32H and 5052-H32. Keep spelling and order unchanged. An omitted temper alone does not establish a contradiction. The rules are conservative and cover selected labels and alloy formats only.
+
+### Recheck the DWG references
+
+The default offline regression reads [dwg_text.json](dwg_text.json), derived solely from three same-revision DWG exports. The common list represents the multiset intersection. Each source adds its remaining occurrence. [verify_dwg.mjs](verify_dwg.mjs) rechecks all entries from the DWG bytes without loading the extractor. It checks top-level MTEXT only, excluding block contents, geometry and any hidden or non-text data.
+
+For optional verification in a disposable checkout, download the three pinned URLs from that file into a directory as DS0.dwg, DS1.dwg and DS4.dwg. With Node.js 20+ and the indicated package available at the repository root, run the following. The ordinary Windows run requires neither Node nor DWG files.
+
+```console
+npm install --no-save --package-lock=false --ignore-scripts @mlightcad/libredwg-web@0.10.1
+node tests/cad/verify_dwg.mjs DWG_DIR
+```
 
 ## Windows verification
 

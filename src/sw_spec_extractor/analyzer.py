@@ -10,7 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from .container import Container, parse_container_bytes
-from .drawing import extract_drawing_info, finish_pairs, is_spec_text, iter_display_items, read_sheet_names
+from .drawing import (
+    drawing_materials, extract_drawing_info, finish_pairs, is_spec_text, iter_display_items, read_sheet_names,
+)
 from .evidence import audit_streams, dimension_evidence, embedded_objects, xml_inventory
 from .images import extract_images
 from .notes import (
@@ -105,7 +107,7 @@ def analyze_bytes(
     result["notes_3d"] = notes_3d
     result["pmi_semantic_db"] = extract_pmi_semantic_db(container)
     if doc_type == "drawing":
-        result["drawing"] = extract_drawing_info(container)
+        result["drawing"] = extract_drawing_info(container, resolve_views=include_recovery)
 
     # Build a unified "technical_requirements" view across 3D notes, 2D spec blocks, and custom properties
     unified_specs: list[dict[str, Any]] = []
@@ -138,7 +140,9 @@ def analyze_bytes(
                  for n in s["nodes"] if n["tag"] == "Note"}
     if doc_type == "drawing":
         records = list(iter_display_items(container, result["drawing"]["sheet_names"]))
+        result["drawing"]["display_symbols"] = [r for r in records if "symbol" in r]
         unified_specs.extend(finish_pairs(records, xml_notes))
+        result["drawing"]["material_evidence"] = drawing_materials(records, xml_notes)
     elif doc_type == "part":
         for note in corroborated_notes(container, xml_notes, notes_3d):
             notes_3d.append(note)

@@ -97,7 +97,9 @@ The Python equivalent is `extract_bytes(data, filename)`. This mode preserves di
 
 `drawing.raw_texts` preserves individual text records and their coordinates. The extractor groups nearby lines on the same sheet, joins detached list numbers to their text and looks for Chinese and English manufacturing instructions. It keeps dimensions and empty title fields out of note paragraphs. Check `drawing.spec_candidates` against the original drawing before using the results for manufacturing.
 
-When the file supplies sheet names, look for `sheet_name` on text records, merged blocks and drawing requirements. Some multi-sheet files store view annotations after the sheet lists. If the extractor cannot identify their sheet, it returns `null` and keeps those records separate. Without sheet metadata it uses the original single-sheet layout.
+When the file supplies sheet names, look for `sheet_name` on text records, merged blocks and drawing requirements. Some multi-sheet files store view annotations after the sheet lists. If the extractor cannot identify their sheet, it returns `null` and keeps those records separate. Without sheet metadata it uses the original single-sheet layout. An incomplete or ambiguous directory keeps annotations isolated. For verified multi-sheet views, normalized records carry the display offset and view trailer location. The drawing tab shows symbols separately from text.
+
+Check `drawing.material_evidence` for supported material labels and alloy declarations. A `grade` or `temper` conflict flags different source strings for engineering review. The UI shows the original values and offsets. These fields never override the part material or add a new manufacturing instruction.
 
 ---
 
@@ -114,7 +116,7 @@ python tests/cad/run.py --fetch --raw-only
 python tests/cad/run.py
 ```
 
-The [corpus and review guide](tests/cad/README.md) covers 11 NIST parts and 30 drawings. The first command downloads missing fixtures into `.cad-cache/` and checks extraction. The second runs offline and checks both the historical output and the current default analysis. A passing regression means the reviewed baseline is stable. Open questions about completeness appear separately in `cad-report.json`. Use `--strict` to fail on those review items.
+The [corpus and review guide](tests/cad/README.md) covers 11 NIST parts and 30 drawings. The first command downloads missing fixtures into `.cad-cache/` and checks extraction. The second runs offline and checks both the historical output and the current default analysis. A passing regression means the reviewed baseline is stable. Open questions about completeness appear separately in `cad-report.json`. Use `--strict` to fail on open reviews or missing external PDF coverage.
 
 ## Repository Structure
 

@@ -111,7 +111,9 @@ def run(cache, fetch=False, raw_only=False):
             "filename": filename,
             "expected_sha256": ref["sha256"],
             "reference": ("PDF spot check" if "url" in references.get(name, {}) else
-                          "sheet preview" if name in references else "internal checks only"),
+                          "DWG text" if case.get("counts", {}).get("dwg_text_hits") else
+                          "sheet preview" if name in references or case.get("coverage", {}).get("visual_probe")
+                          else "internal checks only"),
             **case,
         }
         for err in case["errors"]:
@@ -127,6 +129,7 @@ def run(cache, fetch=False, raw_only=False):
         "completeness": "unverified",
         "without_external_pdf": sorted(k for k, ref in manifest["cases"].items()
                                        if "member" not in ref and "url" not in references.get(k, {})),
+        "material_review": [k for k, result in results.items() if result.get("material_review")],
         "native_review": [k for k, result in results.items() if result.get("native_review")],
         "counts": dict(totals),
         "review": dict(issues),
@@ -135,7 +138,8 @@ def run(cache, fetch=False, raw_only=False):
 
 
 def exit_code(report, strict):
-    return int(bool(report["regression"]["failed"] or (strict and (report["review"] or report.get("native_review")))))
+    reviews = any(report.get(field) for field in ("review", "native_review", "material_review", "without_external_pdf"))
+    return int(bool(report["regression"]["failed"] or (strict and reviews)))
 
 
 def main():
