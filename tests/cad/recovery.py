@@ -13,6 +13,8 @@ from cad.drawing_checks import check_drawing_sources, expected_drawing
 from cad.pdf_labels import selected
 from cad.precision import check_boundary, precision_evidence
 from cad.preview_audit import audit_previews
+from cad.projection_checks import expected_layers
+from cad.source_checks import expected_sources
 from sw_spec_extractor import parse_container_bytes
 
 LABELS = json.loads(Path(__file__).with_name("lc_labels.json").read_text(encoding="utf-8"))
@@ -194,7 +196,17 @@ def check_current(key, data, raw, analysis, original, legacy, reference, result)
     if key in LABELS:
         counts["pdf_subset_hits"] = check_pdf_population(key, raw, reference, errors)
     if raw["doc_type"] == "drawing":
-        sizes = audit_previews(key, parse_container_bytes(data), raw, result)
+        container = parse_container_bytes(data)
+        sizes = audit_previews(key, container, raw, result)
+        layers = expected_layers(key, data, raw, result, container=container)
+        sources = expected_sources(key, data, raw, result, container=container)
+        counts["projection_layers"] = len(layers)
+        counts["material_records"] = len(sources["material_records"])
+        counts["source_issues"] = len(sources["issues"])
+        if layers:
+            result["projection_layers"] = layers
+        if sources["issues"]:
+            result["source_review"] = sources["issues"]
     if raw["doc_type"] == "drawing" and "url" not in (reference or {}):
         result["coverage"] = {
             "external_pdf": False,
@@ -232,6 +244,7 @@ def check_current(key, data, raw, analysis, original, legacy, reference, result)
         expected["dimension_evidence"] = {**expected_dimensions(original), **precision}
     if raw["doc_type"] == "drawing":
         expected["drawing"] = expected_drawing(key, raw, legacy, analysis, result)
+        expected["drawing"].update(projection_layers=layers, sources=sources)
     resolved = []
     if key in ("ctc_02", "ftc_11"):
         rows = [

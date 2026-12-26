@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import struct
 from collections.abc import Iterator
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 from .container import Container
@@ -156,6 +156,16 @@ def extract_pmi_semantic_db(container: Container) -> list[dict[str, str | None]]
     return items
 
 
+def matching_assembly(reference: str, type_name: str, assembly: str) -> str | None:
+    """Return the known simple assembly name, empty if omitted, or None on conflict."""
+    name, _, qualifier = reference.partition(",")
+    declared = qualifier.partition(",")[0].strip()
+    actual = assembly.partition(",")[0].strip()
+    if name.strip() != type_name or (declared and actual and declared.casefold() != actual.casefold()):
+        return None
+    return actual or declared
+
+
 @dataclass
 class _PmiEntity:
     type_name: str
@@ -181,13 +191,32 @@ class _PmiEntity:
         # Partial lists may contain external references, so don't guess their order.
         children = self.children.get(section, [])
         refs = self.refs.get(section, [])
-        aligned = len(refs) == len(children) and all(
-            ref_type.partition(",")[0] == child.type_name
-            for (_, ref_type), child in zip(refs, children)
+        aligned = len(refs) == len(children) == len({key for key, _ in refs}) and all(
+            key and matching_assembly(ref_type, child.type_name, child.assembly) is not None
+            and child.strings.get("Id", key) == key
+            for (key, ref_type), child in zip(refs, children)
         )
         for index, child in enumerate(children):
             ref_id = refs[index][0] if aligned else ""
             yield ref_id or child.strings.get("Id", ""), child
+
+
+def _feature_index(root: _PmiEntity) -> dict[str, _PmiEntity | None]:
+    """Keep table constraints even when a feature can only be identified by its inline ID."""
+    declarations = {}
+    for key, ref in root.refs.get("Features", []):
+        declarations[key] = ref if key not in declarations else None
+    features = {}
+    for fid, feature in root.identified_children("Features"):
+        if not fid:
+            continue
+        ref = declarations.get(fid, feature.type_name)
+        assembly = matching_assembly(ref, feature.type_name, feature.assembly) if ref else None
+        if fid in features or assembly is None:
+            features[fid] = None
+        else:
+            features[fid] = feature if feature.assembly == assembly else replace(feature, assembly=assembly)
+    return features
 
 
 class _DotNetReader:
@@ -293,11 +322,17 @@ def extract_dimxpert_pmi(
         if entities is not None:
             entities.append({"stream": blob.name, "offset": idx, "end": reader.pos, "root": asdict(root)})
 
-        feat_names = {fid: f.object_name for fid, f in root.identified_children("Features") if fid}
+        features = _feature_index(root)
 
         ann_out: list[dict[str, Any]] = []
         for aid, a in root.identified_children("Annotations"):
-            target_names = [feat_names.get(fid) or fid for fid, _ in a.refs.get("Features", [])]
+            target_names = []
+            for fid, ref_type in a.refs.get("Features", []):
+                target = features.get(fid)
+                if target and matching_assembly(ref_type, target.type_name, target.assembly) is not None:
+                    target_names.append(target.object_name or fid)
+                else:
+                    target_names.append(fid)
             ann_out.append(
                 {
                     "id": aid,

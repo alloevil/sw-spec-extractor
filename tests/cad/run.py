@@ -131,6 +131,7 @@ def run(cache, fetch=False, raw_only=False):
                                        if "member" not in ref and "url" not in references.get(k, {})),
         "projection_review": [k for k, result in results.items() if result.get("projection_review")],
         "material_review": [k for k, result in results.items() if result.get("material_review")],
+        "source_review": [k for k, result in results.items() if result.get("source_review")],
         "native_review": [k for k, result in results.items() if result.get("native_review")],
         "counts": dict(totals),
         "review": dict(issues),
@@ -139,7 +140,7 @@ def run(cache, fetch=False, raw_only=False):
 
 
 def exit_code(report, strict):
-    gates = ("review", "native_review", "material_review", "projection_review", "without_external_pdf")
+    gates = ("review", "native_review", "material_review", "projection_review", "source_review", "without_external_pdf")
     reviews = any(report.get(field) for field in gates)
     return int(bool(report["regression"]["failed"] or (strict and reviews)))
 

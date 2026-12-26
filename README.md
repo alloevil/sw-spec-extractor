@@ -107,7 +107,9 @@ Check `drawing.material_evidence` for supported material labels and alloy declar
 
 Both raw and analyzed JSON include `swift_prefix` for display frames preceding the serialized DimXpert root. These may overlap typed annotations. Keep the two populations separate. Part analysis includes `dimension_evidence` for XML dimensions and displayed ± strings with no inferred association. The PMI tab shows these records separately. `binary_values` retains repeated D/TXD names with stream offsets and unrounded scalars. `compound_widths` follows explicit dimension and geometry references. Raw scalars and geometry widths can use different units.
 
-Overlapping first-angle and third-angle labels are reported in `drawing.projection_review`. Check the intended projection in the original drawing before using it.
+Overlapping first-angle and third-angle labels are reported in `drawing.projection_review`. `drawing.projection_layers` records the layer name, raw mask and style offset when an uninterrupted display sequence links them. Check the intended projection in the original drawing before using it.
+
+`drawing.sources` keeps unassigned material cache records and flags selected inconsistencies with engineering notes, empty property links and mismatched model references. Review these separately from the extracted instructions. A cached material may belong to a different view or configuration.
 
 The requirements list can also contain numbered notes confirmed by matching XML and feature text, and drawing finish labels paired with an adjacent value. Use their stream and `offsets` to inspect the original records. A bare finish value carries no inferred unit.
 
@@ -119,6 +121,8 @@ python tests/cad/run.py
 ```
 
 The [corpus and review guide](tests/cad/README.md) covers 11 NIST parts and 30 drawings. The first command downloads missing fixtures into `.cad-cache/` and checks extraction. The second runs offline and checks both the historical output and the current default analysis. A passing regression means the reviewed baseline is stable. Open questions about completeness appear separately in `cad-report.json`. Use `--strict` to fail on open reviews or missing external PDF coverage.
+
+The [Windows and offline instructions](tests/cad/README.md#windows-verification) cover installation and the optional PDF probes. CI checks both Windows and Linux. The [NIST probe](tests/cad/nist_pdf.py) and [LC comparison](tests/cad/pdf_text.py) require PyMuPDF only for testing. Each reports its own sample population.
 
 ## Repository Structure
 

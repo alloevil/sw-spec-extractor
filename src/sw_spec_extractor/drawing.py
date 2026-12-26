@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import re
 import struct
+from collections import Counter
 from collections.abc import Iterator
 from typing import Any
 
@@ -373,40 +374,47 @@ def extract_drawing_info(container: Container, *, resolve_views: bool = True) ->
 
 def finish_pairs(items: list[dict], xml_notes: set[str]) -> list[dict]:
     """Join split title-block notes only with independent text and layout evidence."""
-    pairs = []
-    for i, label in enumerate(items[:-1]):
+    if not xml_notes:
+        return []
+    candidates = []
+    owners: Counter[int] = Counter()
+    for i, label in enumerate(items):
         title = (label.get("text") or "").strip()
         if not re.fullmatch(r"(?:machined )?surface finish(?:es)?\s*[:：]?|表面粗糙度\s*[:：]?", title, re.I):
             continue
         sheet, height = label.get("sheet_name"), label.get("font_height_mm")
-        if not sheet or not height or title not in xml_notes or "transform" in label:
+        if not sheet or not height or "transform" in label:
             continue
         if label.get("x_m") is None or label.get("y_m") is None:
             continue
 
         # A value immediately to the right, within one text height vertically.
-        # Bound the horizontal distance using the label length in ems. Reject
-        # competing numbers, even when only one has a matching XML Note.
+        # Count competing labels and numbers before using XML or stream adjacency.
         nearby = []
-        for row in items:
-            if (row.get("sheet_name") != sheet or row.get("z_m") != label.get("z_m")
-                    or row.get("view_trailer_offset") != label.get("view_trailer_offset")
-                    or "transform" in row or row.get("x_m") is None or row.get("y_m") is None):
+        for j, row in enumerate(items):
+            if not _same_space(label, row) or row.get("x_m") is None or row.get("y_m") is None:
                 continue
             if not re.fullmatch(r"(?:Ra\s*)?\d+(?:[.,]\d+)?", (row.get("text") or "").strip(), re.I):
                 continue
             dx = (row["x_m"] - label["x_m"]) * 1000 / height
             dy = abs(row["y_m"] - label["y_m"]) * 1000 / height
             if 0.4 * len(title) <= dx <= len(title) + 2 and dy <= 1.05:
-                nearby.append(row)
-        if len(nearby) != 1 or nearby[0] is not items[i+1]:
+                nearby.append(j)
+                owners[j] += 1
+        if nearby != [i + 1] or title not in xml_notes:
             continue
-        value = nearby[0]
+        value = items[i + 1]
         text = value["text"].strip()
         if text in xml_notes and value.get("font_height_mm") == height:
-            pairs.append({"source": "Drawing finish pair", "sheet_name": sheet, "text": title+"\n"+text,
-                          "stream": "Contents/DisplayLists", "offsets": [label["offset"], value["offset"]]})
-    return pairs
+            pair = {
+                "source": "Drawing finish pair",
+                "sheet_name": sheet,
+                "text": title + "\n" + text,
+                "stream": "Contents/DisplayLists",
+                "offsets": [label["offset"], value["offset"]],
+            }
+            candidates.append((i + 1, pair))
+    return [pair for j, pair in candidates if owners[j] == 1]
 
 
 # Title block material entries are distinct from instructions and BOM rows.
@@ -475,6 +483,7 @@ def drawing_materials(items: list[dict], xml_notes: set[str]) -> list[dict]:
             clauses.update(lines[1:])
     values = []
     entries = []
+    instructions = {}
     for i, text in enumerate(texts):
         for lines in candidates.get(text, ()):
             if tuple(texts[i : i + len(lines)]) == lines:
@@ -483,20 +492,25 @@ def drawing_materials(items: list[dict], xml_notes: set[str]) -> list[dict]:
             # A bare four-digit number can be a year or dimension.
             if match["temper"] or "合金" in text:
                 entries.append((items[i], match))
+        if text in clauses and (spec := _ALLOY_CLAUSE.match(text)):
+            instructions[i] = spec
 
     material_label = re.compile(r"(?:material|材料)\s*[:：]?", re.I)
     labels = [r for r, t in zip(items, texts) if material_label.fullmatch(t)]
     result = []
-    for row, text in zip(items, texts):
+    for i, (row, text) in enumerate(zip(items, texts)):
         if material_label.fullmatch(text):
             options = [group for group in values if _under_label(row, group)]
             if len(options) == 1 and sum(_under_label(other, options[0]) for other in labels) == 1:
                 result.append(_material_record([row, *options[0]]))
-        elif text in clauses and (spec := _ALLOY_CLAUSE.match(text)):
+        elif i in instructions:
             matches = [(r, m) for r, m in entries if _same_space(row, r)]
             if len(matches) != 1:
                 continue
             entry, grade = matches[0]
+            if sum(_same_space(items[j], entry) for j in instructions) != 1:
+                continue
+            spec = instructions[i]
             conflict = None
             if grade["grade"] != spec["grade"]:
                 conflict = "grade"

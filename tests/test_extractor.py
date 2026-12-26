@@ -94,6 +94,48 @@ class DimXpertTests(unittest.TestCase):
         self.assertEqual(annotation["datum_label"], "A")
         self.assertEqual(annotation["features"], ["Plane1", "F2"])
 
+    def test_reject_ambiguous_or_wrong_feature_links_keep_original_id(self):
+        def read(table, targets, children):
+            ann = _PmiEntity("GdtDatum", "", 1, refs={"Features": targets})
+            root = _PmiEntity(
+                "Part", "", 1, refs={"Features": table},
+                children={"Features": children, "Annotations": [ann]},
+            )
+            return self.extract(root)[0]["features"]
+
+        plane = _PmiEntity("Plane", "Drawing", 1, strings={"Name": "Top"})
+        other = _PmiEntity("Plane", "Drawing", 1, strings={"Name": "Base"})
+        table = [("F1", "Plane, drawing, Version=1")]
+        targets = [("F1", name) for name in ("Plane", "Plane,Drawing", "Plane,Other", "Cylinder")]
+        self.assertEqual(read(table, targets, [plane]), ["Top", "Top", "F1", "F1"])
+        self.assertEqual(read([("F1", "Plane,Other")], targets[:1], [plane]), ["F1"])
+        self.assertEqual(read(table * 2, targets[:1], [plane, other]), ["F1"])
+        plane.strings["Id"] = "F2"
+        self.assertEqual(read(table, targets[:1], [plane]), ["F1"])
+        other.strings["Id"] = "F2"
+        self.assertEqual(read([], [("F2", "Plane")], [plane, other]), ["F2"])
+
+    def test_table_and_annotation_must_agree_even_with_inline_id_or_missing_assembly(self):
+        for assembly, inline, table_type, expected in (
+            ("", False, "Plane,Other", "F1"),
+            ("", False, "Plane, drawing, Version=1", "Top"),
+            ("Drawing", True, "Plane,Other", "F1"),
+            ("Drawing", True, "Cylinder,Drawing", "F1"),
+            ("Drawing", True, "Plane,Drawing", "Top"),
+        ):
+            with self.subTest(assembly=assembly, inline=inline, table_type=table_type):
+                plane = _PmiEntity("Plane", assembly, 1, strings={"Name": "Top"})
+                if inline:
+                    plane.strings["Id"] = "F1"
+                datum = _PmiEntity("Datum", "", 1, refs={"Features": [("F1", "Plane,Drawing")]})
+                root = _PmiEntity(
+                    "Part", "", 1,
+                    refs={"Features": [("F1", table_type)]},
+                    children={"Features": [plane], "Annotations": [datum]},
+                )
+                self.assertEqual(self.extract(root)[0]["features"], [expected])
+                self.assertEqual(plane.assembly, assembly)
+
     def test_preserves_inline_fields_and_avoids_misaligned_reference_ids(self) -> None:
         plane = _PmiEntity("GdtPlane", "", 1, strings={"Id": "F1", "Name": "Top"})
         datum = _PmiEntity(
