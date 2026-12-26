@@ -15,11 +15,13 @@ from .drawing import (
     drawing_materials, extract_drawing_info, finish_pairs, is_spec_text, iter_display_items,
     projection_review, read_sheet_names,
 )
+from .drawing_sources import drawing_sources
 from .evidence import audit_streams, dimension_evidence, embedded_objects, xml_inventory
 from .images import extract_images
 from .notes import (
     corroborated_notes, extract_3d_notes_and_comments, extract_dimxpert_pmi, extract_pmi_semantic_db, iter_feature_strings,
 )
+from .projection import projection_layers
 from .properties import read_properties
 from .swift import swift_prefix
 
@@ -147,6 +149,8 @@ def analyze_bytes(
         unified_specs.extend(finish_pairs(records, xml_notes))
         result["drawing"]["projection_review"] = projection_review(records)
         result["drawing"]["material_evidence"] = drawing_materials(records, xml_notes)
+        result["drawing"]["projection_layers"] = projection_layers(container, records)
+        result["drawing"]["sources"] = drawing_sources(container, xml, records)
     elif doc_type == "part":
         for note in corroborated_notes(container, xml_notes, notes_3d):
             notes_3d.append(note)

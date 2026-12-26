@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
 
+from cad.projection_checks import check_pdf_regions
 from cad.run import load_inputs, verify
 from sw_spec_extractor import analyze_bytes, extract_bytes
 
@@ -128,14 +129,17 @@ def run(cache, pdfs, fetch):
             pinned = manifest["cases"][k]
             data = verify((cache / (k + ".slddrw")).read_bytes(), pinned)
             pdf = _pdf(pdfs / (k + ".pdf"), reference, fetch)
+            raw = extract_bytes(data, pinned["filename"])
             with fitz.open(stream=pdf, filetype="pdf") as source:
                 if len(source) != reference["pages"]:
                     raise ValueError("PDF page count changed")
                 pages = [page.get_text().splitlines() for page in source]
-            result = audit_document(
-                pages, extract_bytes(data, pinned["filename"]), analyze_bytes(data, pinned["filename"])
-            )
-            cases[k] = {"pdf_sha256": reference["sha256"], "cad_sha256": pinned["sha256"], "pages": result}
+                regions = check_pdf_regions(k, data, raw, source[0])
+            result = audit_document(pages, raw, analyze_bytes(data, pinned["filename"]))
+            cases[k] = {
+                "pdf_sha256": reference["sha256"], "cad_sha256": pinned["sha256"],
+                "pages": result, "projection_regions": regions,
+            }
             for label, page in result.items():
                 errors.extend(f"{k} {label}: {e}" for e in page["errors"])
                 for key in totals:
@@ -148,6 +152,10 @@ def run(cache, pdfs, fetch):
     return {
         "scope": "LC selectable text, page-local token multiplicity",
         "pages": count,
+        "projection_regions": {
+            name: sum(case["projection_regions"][name] for case in cases.values())
+            for name in ("blank_labels", "ink_controls")
+        },
         "corpus_recall": None,
         "reader": fitz.VersionBind,
         "errors": errors,

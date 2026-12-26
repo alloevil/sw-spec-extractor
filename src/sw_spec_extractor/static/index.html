@@ -350,6 +350,46 @@
         </details></div>`;
     }
 
+    function drawingEvidence(drawing) {
+      const layers = drawing?.projection_layers || [];
+      const cache = drawing?.sources?.material_records || [];
+      const issues = drawing?.sources?.issues || [];
+      const titles = {
+        cache_grade: "材料牌号与缓存不同", cache_temper: "材料状态与缓存不同",
+        reference_version: "引用版本不同", empty_link: "热处理属性链接为空"
+      };
+      const cards = issues.map(r => `
+        <div class="card">
+          <h3>${esc(titles[r.code] || r.code)} · ${esc(r.sheet_name)}</h3>
+          <small>${esc(r.stream)} · 偏移 ${esc(r.offset)}</small>
+          <pre class="spec-box">${esc(r.text)}</pre>
+          ${r.material ? `<p>缓存值为 ${esc(r.material)}，所属零件及配置待核对。</p>
+            <small>Contents/VBLists · 偏移 ${esc(r.material_offsets.join(", "))}</small>` : ""}
+          ${r.model ? `<p>属性所引模型为 ${esc(r.model)}，请核对 STEP 文件版本。</p>` : ""}
+          ${r.xml_node != null ? `<small>swXmlContents/CustomProperties · 节点 ${esc(r.xml_node)}</small>` : ""}
+          ${r.definition_offset != null ? `<p>请核对关联模型中的属性及其实际值。</p>
+            <small>Contents/Definition · 偏移 ${esc(r.definition_offset)}</small>` : ""}
+        </div>`);
+      if (layers.length) cards.push(`
+        <div class="card">
+          <h3>投影标注所在图层</h3>
+          <p>原始掩码的含义待确认，无法据此判定打印状态或投影方式。</p>
+          <table><tr><th>图纸与标注</th><th>图层</th><th>显示流偏移（样式 / 标注）</th></tr>
+            ${layers.map(r => `<tr><td>${esc(r.sheet_name)} · ${esc(r.text)}</td>
+              <td>${esc(r.layer_id)} · ${esc(r.layer_name)} · 掩码 ${esc(r.mask)}</td>
+              <td>${esc(r.style_offset)} / ${esc(r.offset)}</td></tr>`).join("")}
+          </table>
+        </div>`);
+      if (cache.length) cards.push(`
+        <div class="card"><details><summary>材料缓存（${cache.length} 条）</summary>
+          <p>这些记录可能对应不同的模型、视图或配置，不能替代图纸上的技术要求。</p>
+          <table><tr><th>流与偏移</th><th>原文</th></tr>
+          ${cache.map(r => `<tr><td>${esc(r.stream)} · ${esc(r.offset)}</td><td>${esc(r.text)}</td></tr>`).join("")}
+          </table>
+        </details></div>`);
+      return cards.join("");
+    }
+
     function renderDetail() {
       const doc = state.docs[state.selected];
       if (!doc) return;
@@ -375,6 +415,7 @@
               <small>${esc(r.stream)} · 偏移 ${esc(r.offsets.join(", "))}</small>
               <pre class="spec-box">${esc(r.labels.join("\n"))}</pre>
             </div>`).join("")}
+          ${drawingEvidence(doc.drawing)}
           ${(doc.drawing?.material_evidence || []).map(m => `
             <div class="card">
               <h3>材料标注 · ${esc(m.sheet_name)}</h3>

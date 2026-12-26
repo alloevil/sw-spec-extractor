@@ -7,7 +7,7 @@ import re
 import struct
 
 from .container import Container
-from .notes import DIMXPERT_ROOT_SIG, read_mfc_cstring
+from .notes import DIMXPERT_ROOT_SIG, matching_assembly, read_mfc_cstring
 
 _HEADER = bytes.fromhex("0000000000000040ffffffff00000000fffeff000000")
 _WIDTH = "PrizMetrik.GdtAnalysis.GdtWidth"
@@ -61,14 +61,16 @@ def _table(node: dict, section: str) -> dict:
         return {}
     result = {}
     for (identifier, typename), child in zip(refs, children):
+        assembly = matching_assembly(typename, child["type_name"], child.get("assembly", ""))
         if (
             not identifier
             or identifier in result
-            or typename.partition(",")[0] != child["type_name"]
+            or assembly is None
             or child["strings"].get("Id", identifier) != identifier
         ):
             return {}
-        result[identifier] = child
+        # Keep the table qualifier for subsequent lookups without changing the raw entity.
+        result[identifier] = child if child.get("assembly") == assembly else {**child, "assembly": assembly}
     return result
 
 
@@ -84,7 +86,7 @@ def _resolve(node, features):
     if len(refs) == 1:
         ((fid, typename),) = refs
         feature = features.get(fid)
-        if feature and feature["type_name"] == typename.partition(",")[0]:
+        if feature and matching_assembly(typename, feature["type_name"], feature.get("assembly", "")) is not None:
             return fid, feature
     return None, None
 

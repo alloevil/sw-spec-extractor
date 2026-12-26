@@ -26,7 +26,7 @@ python tests/cad/run.py --raw-only --strict --report .cad-cache/review.json
 
 ## Independent checks for recovered records
 
-The runner replays extraction and analysis with `include_recovery=False` against the unchanged hashes and issue codes. It then runs the default API. The complete default raw result must equal the replay plus separately checked SWIFT evidence. The complete default analysis must equal the replay plus precisely enumerated additions from source records and references. A dropped, reordered or unexpected row fails. No matching entries are removed from the actual output before comparison. The original PDF check runs again for changed requirements. Per-case `legacy_review` and `resolved_legacy_issues` record the difference. Strict mode fails if any of `review`, `native_review`, `material_review`, `projection_review` or `without_external_pdf` is nonempty.
+The runner replays extraction and analysis with `include_recovery=False` against the unchanged hashes and issue codes. It then runs the default API. The complete default raw result must equal the replay plus separately checked SWIFT evidence. The complete default analysis must equal the replay plus precisely enumerated additions from source records and references. A dropped, reordered or unexpected row fails. No matching entries are removed from the actual output before comparison. The original PDF check runs again for changed requirements. Per-case `legacy_review` and `resolved_legacy_issues` record the difference. Strict mode fails if any of `review`, `native_review`, `material_review`, `projection_review`, `source_review` or `without_external_pdf` is nonempty.
 
 - For CTC-02 and FTC-11 check both source offsets, one recovered block in each analysis view and the original punctuation. The PDF comparison still reports FTC-11 clause 4. A separate test demonstrates that inserting one hyphen on a comparison copy accounts for the discrepancy.
 - For the 10 LC drawings with PDFs, [lc_labels.json](lc_labels.json) is a count of full lines selected from the PDF text layers by [pdf_labels.py](pdf_labels.py). It covers LC identifiers, drawing filenames, the finish label and value, and a continuation notice. Match the multiset of (sheet, trimmed text), including duplicates. The 180 occurrences define a narrow subset of 12 pages. To verify the labels, install PyMuPDF separately and run `python tests/cad/pdf_labels.py PDF_DIR` with files named LC1.pdf, LC2.pdf, etc. The script checks hashes and page counts and never reads CAD output.
@@ -47,6 +47,12 @@ The second comparison keeps signed numbers and the ± character intact. Each pin
 
 These figures describe selectable text only. Word order within a page, visible layers, graphic symbols, complete notes, object associations and the other 31 CAD files are outside this measure. The sign split was chosen after inspecting the differences. This is a diagnostic comparison on known files. Corpus recall stays null.
 
+### Projection evidence
+
+The extractor follows a continuous style, font and text sequence to a layer ID and joins the ID to the names and masks in `Contents/DisplayLists`. The independent check uses a separate layer table in `Contents/Definition`, the observed title block layout and XML notes. All 11 LC drawings have FirstAngle and ThirdAngle labels. Their masks are 1 and 0 for LC9, LC11 and LC14, and 1 and 1 for the other eight. Keep the original review open regardless of mask.
+
+For the ten first pages with PDFs, [the region check](projection_checks.py) reads the saved coordinates, font height and individual character widths from the display stream. At 144 dpi both overlapping label rectangles on each page contain only white pixels. Three nearby controls per page have dark pixels and the expected selectable words. The 20 rectangles represent ten locations. This verifies blank space in these exports only. All 60 extra words remain in the comparison. Fault injection covers ink added without text, covered control text and a reported height that would shrink the probe.
+
 ### Reproduction on Windows
 
 The normal extractor and 41-file suite do not require PyMuPDF. For the additional comparison, after populating the CAD cache, run the following once on a connected machine. Use Python 3.12 to match CI.
@@ -55,9 +61,25 @@ The normal extractor and 41-file suite do not require PyMuPDF. For the additiona
 python -m pip install PyMuPDF==1.26.6
 python tests/cad/pdf_text.py --fetch --report .cad-cache/pdf-text.json
 python tests/cad/pdf_labels.py .cad-cache/pdf
+python tests/cad/pinned_projection.py -v
+python tests/cad/nist_pdf.py --fetch --report .cad-cache/nist-pdf.json
+python tests/cad/pinned_graphics.py -v
 ```
 
 For an offline workstation transfer the complete cache and matching Windows wheels. Install with `python -m pip install --no-index --find-links .\wheels PyMuPDF==1.26.6`. Omit `--fetch` and use `--pdfs DIR` for an alternate PDF directory. Run `python tests/cad/pdf_text.py --strict --report .cad-cache/pdf-strict.json` to reproduce the open difference. Its expected exit code is 1. The original PDF files and local analysis stay outside Git.
+
+## Direct NIST PDF checks
+
+[nist_pdf.py](nist_pdf.py) verifies the seven publisher PDFs with numbered note references against their existing SHA-256 values. It checks the first-page prose and independently compares the CAD output to the same 37 reviewed clauses. Report the two comparisons separately.
+
+| Comparison | Matches | Exception |
+| --- | ---: | --- |
+| PDF text vs reviewed clauses, ignoring whitespace | 36/37 | FTC-07 clause 5 has a question mark in the text layer where the reviewer read the statistical ST symbol. Its manual transcription is checked separately. |
+| CAD vs reviewed clauses | 36/37 | FTC-11 clause 4 preserves DIRECTLYTOLERANCED. The PDF has a hyphen at the line break. |
+
+The [graphic probes](nist_graphics.py) check three manually transcribed regions on hash-verified PDFs. Each report gives the page, displayed point rectangle, manual reading, geometry and glyph count. Vector paths verify the open arc or parallelogram, cell divisions, decimal positions and stacked plus/minus where applicable. The digits and datum letters were read by a reviewer. The probes neither perform OCR nor certify object ownership.
+
+FTC-11 **page 2** shows **1.93±0.08** in the reviewed region. The native display at offset 53543 reads **1.92±0.08**. TXD3 and Sketch1/D4 differ too. Preserve this discrepancy independently of the clause 4 punctuation issue. Strict NIST mode returns 1 while native associations remain open. No drawing gains external PDF coverage from these part checks.
 
 ## Raw output
 
@@ -69,7 +91,7 @@ For an offline workstation transfer the complete cache and matching Windows whee
 
 ## Reference review
 
-NIST revision and page are tied to the PDF URL and hash. Numbered note prose was transcribed from page 1. Each clause digest uses the JSON string of the text without its number or whitespace. The test removes native formatting tags on a comparison copy only. FTC-07's statistical symbol was read visually as ST. Embedded control frames are outside the prose comparison. A matching tolerance requires a matching kind and value anywhere in the part after inch-to-mm conversion. This checks presence only. The paired LC PDFs provide page counts and six literal first-sheet text fragments including two separate finish records. The PDF files are unnecessary at test time.
+NIST revision and page are tied to the PDF URL and hash. Numbered note prose was transcribed from page 1. Each clause digest uses the JSON string of the text without its number or whitespace. The test removes native formatting tags on a comparison copy only. FTC-07's statistical symbol was read visually as ST. Embedded control frames are outside the prose comparison. A matching tolerance requires a matching kind and value anywhere in the part after inch-to-mm conversion. This checks presence only. The paired LC PDFs provide page counts and six literal first-sheet text fragments including two separate finish records. The basic 41-file runner uses the frozen references. The separate PDF probes require the original PDFs.
 
 The four embedded frames from FTC-06, 07, 08 and 10 have independent expectations for the symbol, value and datum tokens. All seven literal references must resolve to the correct object within their own stream. Fifty-seven view records are checked against per-page counts and text. The multi-sheet cases also have immutable per-record fingerprints.
 
@@ -85,7 +107,7 @@ Open reviews are tracked separately.
 - FTC-11 has a typed path from Width2 through Width1 to NomCompoundWidth. Its stored geometry width is about 1.924996912. The scalar at byte 23891 under TXD3 agrees after multiplying by 1,000 for this metric example. This value falls just below 1.925. The six D4 records include two values on or near that boundary. Retain every occurrence and the differing XML and PDF labels. Neither the rounding rule nor a D4-to-TXD3 identity follows from these observations. The clause 4 hyphen occurs at a PDF line break. Do not silently change the native prose.
 - For LC9 require one directory sheet, one PDF page and both PNG streams. Validate the extra template but leave it unassigned. It cannot create another sheet. Native validation must determine the active projection and annotation state.
 
-`dimension_evidence.binary_values` uses an observed CString and fixed-header double layout. It records the byte offset of each value with no generic unit conversion. Equal local names in different records need not denote the same object. `compound_widths` requires complete ID and type tables, and resolves supported open and closed slots including direct pattern members. A repeated member invalidates that pattern. The 15 width paths are evidence for existing annotations and must not increase the PMI count.
+`dimension_evidence.binary_values` uses an observed CString and fixed-header double layout. It records the byte offset of each value with no generic unit conversion. Equal local names in different records need not denote the same object. `compound_widths` requires complete ID and type tables, and resolves supported open and closed slots including direct pattern members. A repeated member invalidates that pattern. Both PMI name resolution and width recovery reject incompatible types and conflicting explicit assembly names. An omitted qualifier cannot override a conflict between the table and the annotation. For an ambiguous feature link the annotation keeps its original ID. The 15 width paths are evidence for existing annotations and must not increase the PMI count.
 
 ## Drawing acceptance beyond the snapshots
 
@@ -101,6 +123,19 @@ Open reviews are tracked separately.
 The new counters overlap earlier populations. Do not sum them to estimate corpus recall. Twenty drawings still lack a companion PDF, including the three with DWG text checks. The UI reports the LC9 preview discrepancy without inferring a second page.
 
 Two material discrepancies require a drawing owner. HT0 has 5052-H32 in its instruction and 6061 in the separate note. HT20 has 5052-32H and 5052-H32. Keep spelling and order unchanged. An omitted temper alone does not establish a contradiction. The rules are conservative and cover selected labels and alloy formats only.
+
+### Unassigned cache records and review items
+
+The default analysis adds `drawing.sources.material_records` for 44 ordered material strings in `Contents/VBLists` across the ten HT files. A separate scan checks the library marker, CString boundaries, original text and multiplicity. Mixed caches such as HT12 (6061 and ABS) remain unassigned. A finish value shared by overlapping labels and an alloy entry shared by competing numbered instructions cannot establish unique pairs.
+
+The `source_review` list is separate from `material_review`. The lists overlap on HT0 and HT20. Keep the six new observations open for drawing-owner review. The cache alone cannot establish the material, part, configuration or revision in force.
+
+| Drawings | Observation | Follow-up |
+| --- | --- | --- |
+| HT0, HT18 | 5052-H32 instruction and 6061 cache | Confirm target model and configuration. |
+| HT20, HT22 | 5052-32H instruction and 5052-H32 cache | Confirm temper spelling before any correction. |
+| HT33 | The displayed heat-treatment line is empty, as is the linked XML cache. The property expression occurs at Definition offset 20611. | Check the referenced configuration and property value. |
+| HT4 | The quoted STEP name says V3.0 while the linked model name says V3.1. | Confirm the intended export revision. |
 
 ### Recheck the DWG references
 
@@ -127,6 +162,8 @@ python tests/cad/run.py --report .cad-cache/regression.json
 python tests/cad/pinned_recovery.py -v
 python tests/cad/run.py --strict --report .cad-cache/review.json
 ```
+
+On a connected Windows staging machine with matching Python and architecture, prepare the wheel directory with `python -m pip wheel --wheel-dir wheels . olefile==0.47 PyMuPDF==1.26.6`. Transfer the checkout, wheels and populated cache together. Run `python tests/verify_wheel.py wheels` after installing olefile. The probe installs the project wheel in a temporary directory and checks the HTTP response against the source HTML. Use the [PDF commands](#reproduction-on-windows) without `--fetch` for offline validation. The cache should contain ten LC and seven NIST PDFs. Both PDF runners accept `--strict`. Inspect errors before interpreting exit code 1 as an open review.
 
 For independent native acceptance, use read-only copies and record hashes, SolidWorks version, configuration, rebuild state and load warnings. Enumerate annotations and DimXpert features independently of this parser, recording object identifiers, status, attached geometry, values and units. Check Line Profile6 (CTC-02) and Flatness1 (FTC-10) for suppression, invalid references or presentation-only status. For FTC-11 compare the displayed 1.92±0.08, Annotations/TXD3 and Sketch1/D4 (1.93) by object association. Their identity remains unresolved. For LC9 compare the native sheet list with the two preview streams and export all real sheets. For each drawing lacking a PDF, retain a reviewed per-sheet export and object inventory with source revision before claiming external coverage. Report unmatched and extra objects separately. No full-corpus recall follows from the frozen output or the PDF subset.
 

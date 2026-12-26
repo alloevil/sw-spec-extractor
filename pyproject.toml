@@ -19,3 +19,6 @@ sw-spec-cli = "sw_spec_extractor.analyzer:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+sw_spec_extractor = ["static/*.html"]
