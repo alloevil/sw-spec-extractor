@@ -26,13 +26,38 @@ python tests/cad/run.py --raw-only --strict --report .cad-cache/review.json
 
 ## Independent checks for recovered records
 
-The runner replays extraction and analysis with `include_recovery=False` against the unchanged hashes and issue codes. It then runs the default API. The complete default raw result must equal the replay plus separately checked SWIFT evidence. The complete default analysis must equal the replay plus precisely enumerated additions from source records and references. A dropped, reordered or unexpected row fails. No matching entries are removed from the actual output before comparison. The original PDF check runs again for changed requirements. Per-case `legacy_review` and `resolved_legacy_issues` record the difference. Strict mode fails if any of `review`, `native_review`, `material_review` or `without_external_pdf` is nonempty.
+The runner replays extraction and analysis with `include_recovery=False` against the unchanged hashes and issue codes. It then runs the default API. The complete default raw result must equal the replay plus separately checked SWIFT evidence. The complete default analysis must equal the replay plus precisely enumerated additions from source records and references. A dropped, reordered or unexpected row fails. No matching entries are removed from the actual output before comparison. The original PDF check runs again for changed requirements. Per-case `legacy_review` and `resolved_legacy_issues` record the difference. Strict mode fails if any of `review`, `native_review`, `material_review`, `projection_review` or `without_external_pdf` is nonempty.
 
 - For CTC-02 and FTC-11 check both source offsets, one recovered block in each analysis view and the original punctuation. The PDF comparison still reports FTC-11 clause 4. A separate test demonstrates that inserting one hyphen on a comparison copy accounts for the discrepancy.
 - For the 10 LC drawings with PDFs, [lc_labels.json](lc_labels.json) is a count of full lines selected from the PDF text layers by [pdf_labels.py](pdf_labels.py). It covers LC identifiers, drawing filenames, the finish label and value, and a continuation notice. Match the multiset of (sheet, trimmed text), including duplicates. The 180 occurrences define a narrow subset of 12 pages. To verify the labels, install PyMuPDF separately and run `python tests/cad/pdf_labels.py PDF_DIR` with files named LC1.pdf, LC2.pdf, etc. The script checks hashes and page counts and never reads CAD output.
-- LC35 has the same split label and value supported by native text and geometry only. The report lists all 20 drawings without an external PDF. For these files check directory entries, sheet attribution and each declared preview, including PNG chunk CRCs, IDAT decompression, row lengths, filter bytes and IEND. The decoder targets the 8-bit non-interlaced layouts in this sample set. These internal checks cannot verify visual content or recall.
+- LC35 has the same split label and value supported by native text and geometry only. The report lists all 20 drawings without an external PDF. For all 30 drawings check directory entries, sheet attribution and every physical preview, including PNG chunk CRCs, IDAT decompression, row lengths, filter bytes and IEND. The decoder targets the 8-bit non-interlaced layouts in this sample set. These internal checks cannot verify visual content or recall.
 - Compare literal UTF-16 GTOL symbols before the SWIFT root with the parser inventory and read decoded tokens back from their offsets. Check known compound datums, modifiers, projected zones and unequal tolerances in the pinned tests. A frame is presentation evidence. Repeated or inactive frames can exist. Never add this count to the 423 typed annotations.
 - Reject omissions, extra requirements, bad offsets, altered source fields and unsupported frame layouts in the test corpus. The supplementary tests require the verified CAD cache. Regular unittest discovery remains independent of these fixtures.
+
+## Full LC PDF text comparison
+
+[The PDF text runner](pdf_text.py) loads the ten reference PDFs directly. The existing 180-occurrence probe remains unchanged. The new population is every nonempty whitespace token in the selectable text on all twelve pages. The runner checks PDF and drawing hashes, verifies raw to normalized text and sheet consistency, and compares multisets per page. Each occurrence can be credited once. Totals are micro-averaged, with missing and extra tokens retained. An absent or unreadable input fails the run. Coverage totals are withheld if any page is missing.
+
+| Comparison | Matched | Missing | Extra | Recall | Precision |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Literal | 3,420 | 30 | 120 | 99.13% | 96.61% |
+| Split standalone `+-` and `-+` only | 3,480 | 0 | 60 | 100% | 98.31% |
+
+The second comparison keeps signed numbers and the ± character intact. Each pinned first sheet has two overlapping projection labels in the display stream. Both are absent from the PDF text layer. Their six words per sheet still count as extras. Ordinary mode requires that precise discrepancy and rejects other differences. Strict mode fails on the remaining extras. LC35 has the same competing labels but no companion PDF and receives no PDF credit.
+
+These figures describe selectable text only. Word order within a page, visible layers, graphic symbols, complete notes, object associations and the other 31 CAD files are outside this measure. The sign split was chosen after inspecting the differences. This is a diagnostic comparison on known files. Corpus recall stays null.
+
+### Reproduction on Windows
+
+The normal extractor and 41-file suite do not require PyMuPDF. For the additional comparison, after populating the CAD cache, run the following once on a connected machine. Use Python 3.12 to match CI.
+
+```powershell
+python -m pip install PyMuPDF==1.26.6
+python tests/cad/pdf_text.py --fetch --report .cad-cache/pdf-text.json
+python tests/cad/pdf_labels.py .cad-cache/pdf
+```
+
+For an offline workstation transfer the complete cache and matching Windows wheels. Install with `python -m pip install --no-index --find-links .\wheels PyMuPDF==1.26.6`. Omit `--fetch` and use `--pdfs DIR` for an alternate PDF directory. Run `python tests/cad/pdf_text.py --strict --report .cad-cache/pdf-strict.json` to reproduce the open difference. Its expected exit code is 1. The original PDF files and local analysis stay outside Git.
 
 ## Raw output
 
@@ -53,6 +78,14 @@ Open reviews are tracked separately.
 - CTC-02 shows line profile 0.25 (open arc, `LPROF`). The earlier transcription called it surface profile. FTC-10 shows flatness 0.2 (`FLAT`). Both symbol/value pairs are present in the display stream. Neither has a corresponding typed row in the SWIFT projection. Keep the display evidence and the structured association separate.
 - FTC-11 clause 4 differs by a hyphen between the PDF and the native records. LC9 has a second sheet preview containing a template despite one sheet in the directory and PDF.
 - The two missing general notes and ten PDF-backed finish pairs are present in the default analysis. The historical replay continues to reproduce those omissions. Raw extraction keeps the label and number independently.
+
+### Evidence for the four open cases
+
+- CTC-02 and FTC-10 require exact agreement between the PDF probe, display sequence and SWIFT frame for the selected tolerance. CTC-02 includes all three datum tokens. The stored warning at 129494 concerns line profile. FTC-10 has separate Flatness1 and Straightness1 names. Its warning at 249364 explicitly concerns straightness. The straightness frame reads 0.2/15. No warning is assigned to an object by proximity.
+- FTC-11 has a typed path from Width2 through Width1 to NomCompoundWidth. Its stored geometry width is about 1.924996912. The scalar at byte 23891 under TXD3 agrees after multiplying by 1,000 for this metric example. This value falls just below 1.925. The six D4 records include two values on or near that boundary. Retain every occurrence and the differing XML and PDF labels. Neither the rounding rule nor a D4-to-TXD3 identity follows from these observations. The clause 4 hyphen occurs at a PDF line break. Do not silently change the native prose.
+- For LC9 require one directory sheet, one PDF page and both PNG streams. Validate the extra template but leave it unassigned. It cannot create another sheet. Native validation must determine the active projection and annotation state.
+
+`dimension_evidence.binary_values` uses an observed CString and fixed-header double layout. It records the byte offset of each value with no generic unit conversion. Equal local names in different records need not denote the same object. `compound_widths` requires complete ID and type tables, and resolves supported open and closed slots including direct pattern members. A repeated member invalidates that pattern. The 15 width paths are evidence for existing annotations and must not increase the PMI count.
 
 ## Drawing acceptance beyond the snapshots
 

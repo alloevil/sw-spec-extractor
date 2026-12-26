@@ -5,17 +5,55 @@ from __future__ import annotations
 import json
 import re
 import struct
-import zlib
 from collections import Counter
 from pathlib import Path
 
 from cad.checks import _read_string, check_pdf
+from cad.drawing_checks import check_drawing_sources, expected_drawing
 from cad.pdf_labels import selected
-from cad.drawing_checks import check_drawing_sources, expected_drawing, preview_size
+from cad.precision import check_boundary, precision_evidence
+from cad.preview_audit import audit_previews
 from sw_spec_extractor import parse_container_bytes
 
 LABELS = json.loads(Path(__file__).with_name("lc_labels.json").read_text(encoding="utf-8"))
 GTOL = re.compile(b"<\\x00G\\x00T\\x00O\\x00L\\x00-\\x00(?:[A-Z0-9_]\\x00)+>\\x00")
+
+
+# Inventory supported GD&T names separately from the production classifier.
+_DIAGNOSTIC_NAMES = {
+    "Line Profile",
+    "Surface Profile",
+    "Composite Surface Profile",
+    "Composite Line Profile",
+    "Flatness",
+    "Straightness",
+    "Parallelism",
+    "Position",
+    "Perpendicularity",
+    "Angularity",
+    "Circularity",
+    "Cylindricity",
+    "Symmetry",
+    "Concentricity",
+    "Circular Runout",
+    "Total Runout",
+    "CircularRunout",
+    "TotalRunout",
+}
+
+
+def _diagnostics(buf):
+    for mark in re.finditer(b"\xff\xfe\xff", buf):
+        try:
+            end, text = _read_string(buf, mark.start())
+        except (ValueError, IndexError, struct.error):
+            continue
+        name = text.rstrip("0123456789")
+        severity, sep, message = text.partition(": ")
+        if (name != text and name in _DIAGNOSTIC_NAMES) or (
+            severity in ("Warning", "Error") and sep and message
+        ):
+            yield {"offset": mark.start(), "end": end, "text": text}
 
 
 def check_frames(data, raw, errors):
@@ -34,9 +72,8 @@ def check_frames(data, raw, errors):
         expected = [(m.start() - 4, m[0].decode("utf-16le")[6:-1]) for m in GTOL.finditer(buf)]
         if [(f["offset"], f["symbol"]) for f in source["frames"]] != expected:
             errors.append("SWIFT symbol inventory changed")
-        for diagnostic in source["diagnostics"]:
-            if _read_string(buf, diagnostic["offset"]) != (diagnostic["end"], diagnostic["text"]):
-                errors.append("diagnostic differs from original bytes")
+        if source["diagnostics"] != list(_diagnostics(buf)):
+            errors.append("SWIFT diagnostic inventory changed")
         for f in source["frames"]:
             count += 1
             if "error" in f:
@@ -44,6 +81,8 @@ def check_frames(data, raw, errors):
                 continue
             tokens = []
             for v in f["values"]:
+                if not 0 < v["offset"] < len(buf) or v["flag"] != buf[v["offset"] - 1]:
+                    errors.append(f"wrong SWIFT flag at {v['offset']}")
                 tokens.extend([v, v["modifier"]])
                 tokens.extend(v[k] for k in ("projected", "unequal") if k in v)
             for d in f["datums"]:
@@ -51,6 +90,15 @@ def check_frames(data, raw, errors):
                 tokens.extend(d["modifiers"])
             if len(f["values"]) != 2 or len(f["datums"]) != 3 or f["end"] > len(buf):
                 errors.append("incomplete SWIFT frame")
+                continue
+            # The last datum is followed by a zero modifier count (if none)
+            # and four reserved bytes. Check the exact exclusive boundary.
+            footer = bytes(4 if f["datums"][-1]["modifiers"] else 6)
+            if f["end"] != tokens[-1]["end"] + len(footer) or not buf.startswith(footer, tokens[-1]["end"]):
+                errors.append(f"wrong SWIFT frame end at {f['offset']}")
+            starts = [m.start() for m in re.compile(b"\xff\xfe\xff").finditer(buf, f["offset"], f["end"])]
+            if starts != [f["offset"], *(t["offset"] for t in tokens)]:
+                errors.append(f"incomplete SWIFT token inventory at {f['offset']}")
             last = f["offset"]
             for t in tokens:
                 if not last < t["offset"] < t["end"] <= f["end"] or (
@@ -105,38 +153,49 @@ def expected_dimensions(raw):
 
 
 def check_sheet_evidence(container, raw, errors):
-    """Internal checks only. Never derive the actual sheet count from images."""
-    directory = container.get("SheetPreviews/SheetNames").data
-    (n,) = struct.unpack_from("<H", directory)
-    pos = 2
-    names = []
-    for _ in range(n):
-        pos, text = _read_string(directory, pos)
-        names.append(text)
-    if not n or len(set(names)) != n or names != raw["sheet_names"]:
-        errors.append("invalid sheet directory")
-    for row in raw["display_records"] + raw["display_symbols"]:
-        if row["sheet_name"] not in names and (row.get("symbol") or row.get("text", "").strip()):
-            errors.append(f"unassigned display item at {row['offset']}")
-    sizes = []
-    for i in range(n):
-        png = container.get(f"Images/Sheet_{i}").data
-        try:
-            sizes.append(preview_size(png))
-        except (ValueError, zlib.error) as exc:
-            errors.append(f"invalid PNG preview {i}: {exc}")
-    return sizes
+    return audit_previews(None, container, raw, {"errors": errors, "counts": {}})
+
+
+def check_open_frame(key, raw, reference, result):
+    """Match independent display and SWIFT tokens without asserting object identity."""
+    kind, symbol, datums, start, frame_offset = {
+        "ctc_02": ("LineProfile", "LPROF", ["A", "B", "C"], 172431, 52576),
+        "ftc_10": ("Flatness", "FLAT", [], 148333, 11000),
+    }[key]
+    (value,) = [str(v) for name, v in reference["tolerances"] if name == kind]
+    items = sorted(raw["display_records"] + raw["display_symbols"], key=lambda r: r["offset"])
+    tokens = [r for r in items if r["offset"] >= start][:2 + len(datums)]
+    (prefix,) = raw["swift_prefix"]
+    (frame,) = [f for f in prefix["frames"] if f["offset"] == frame_offset]
+    if (
+        not tokens or tokens[0]["offset"] != start or tokens[0].get("family") != "GTOL"
+        or tokens[0].get("symbol") != symbol or [r.get("text") for r in tokens[1:]] != [value, *datums]
+        or frame["symbol"] != symbol or "error" in frame
+        or [v["text"] for v in frame["values"]] != [value, ""]
+        or [d.get("text") for d in frame["datums"]] != (datums or [""] * 3)
+    ):
+        result["errors"].append("PDF tolerance, display frame or SWIFT evidence differs")
+        return
+    result["frame_evidence"] = {
+        "kind": kind, "value": value, "datums": datums,
+        "display_offsets": [r["offset"] for r in tokens],
+        "swift_stream": prefix["stream"], "swift_offset": frame_offset,
+        "association_verified": False,
+    }
 
 
 def check_current(key, data, raw, analysis, original, legacy, reference, result):
     errors, counts = result["errors"], result["counts"]
     counts["swift_frames"] = check_frames(data, raw, errors)
+    if key in ("ctc_02", "ftc_10"):
+        check_open_frame(key, raw, reference, result)
     if raw != {**original, "swift_prefix": raw["swift_prefix"]}:
         errors.append("default raw changed outside SWIFT evidence")
     if key in LABELS:
         counts["pdf_subset_hits"] = check_pdf_population(key, raw, reference, errors)
+    if raw["doc_type"] == "drawing":
+        sizes = audit_previews(key, parse_container_bytes(data), raw, result)
     if raw["doc_type"] == "drawing" and "url" not in (reference or {}):
-        sizes = check_sheet_evidence(parse_container_bytes(data), raw, errors)
         result["coverage"] = {
             "external_pdf": False,
             "native_verified": False,
@@ -147,6 +206,8 @@ def check_current(key, data, raw, analysis, original, legacy, reference, result)
         counts["internal_png_payloads"] = len(sizes)
     if raw["doc_type"] == "drawing":
         check_drawing_sources(key, raw, result)
+    if raw["doc_type"] == "part":
+        precision = precision_evidence(data, original, result)
     if key == "ftc_11":
         dims = expected_dimensions(raw)
         (display,) = [x for x in dims["display"] if x["offset"] == 53543]
@@ -161,13 +222,14 @@ def check_current(key, data, raw, analysis, original, legacy, reference, result)
             "Sketch1/D4": nominal[2],
             "same_object_verified": False,
         }
+        check_boundary(precision, result["native_review"], errors)
     if analysis is None:
         return
     # Build the entire expected default document from the snapshot-checked
     # original and independent reference observations. No filtering actual output.
     expected = {**legacy, "swift_prefix": raw["swift_prefix"]}
     if raw["doc_type"] == "part":
-        expected["dimension_evidence"] = expected_dimensions(original)
+        expected["dimension_evidence"] = {**expected_dimensions(original), **precision}
     if raw["doc_type"] == "drawing":
         expected["drawing"] = expected_drawing(key, raw, legacy, analysis, result)
     resolved = []

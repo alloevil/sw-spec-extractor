@@ -10,8 +10,10 @@ from pathlib import Path
 from typing import Any
 
 from .container import Container, parse_container_bytes
+from .dimensions import binary_dimensions, compound_widths
 from .drawing import (
-    drawing_materials, extract_drawing_info, finish_pairs, is_spec_text, iter_display_items, read_sheet_names,
+    drawing_materials, extract_drawing_info, finish_pairs, is_spec_text, iter_display_items,
+    projection_review, read_sheet_names,
 )
 from .evidence import audit_streams, dimension_evidence, embedded_objects, xml_inventory
 from .images import extract_images
@@ -101,7 +103,8 @@ def analyze_bytes(
 ) -> dict[str, Any]:
     """Analyze a SolidWorks file from raw bytes and return structured JSON-ready data."""
     container = parse_container_bytes(data, filename=filename)
-    result = _document(container, data, filename, include_images_base64)
+    entities = [] if include_recovery else None
+    result = _document(container, data, filename, include_images_base64, entities)
     doc_type = result["doc_type"]
     notes_3d = extract_3d_notes_and_comments(container)
     result["notes_3d"] = notes_3d
@@ -142,13 +145,18 @@ def analyze_bytes(
         records = list(iter_display_items(container, result["drawing"]["sheet_names"]))
         result["drawing"]["display_symbols"] = [r for r in records if "symbol" in r]
         unified_specs.extend(finish_pairs(records, xml_notes))
+        result["drawing"]["projection_review"] = projection_review(records)
         result["drawing"]["material_evidence"] = drawing_materials(records, xml_notes)
     elif doc_type == "part":
         for note in corroborated_notes(container, xml_notes, notes_3d):
             notes_3d.append(note)
             unified_specs.append({"source": note["kind"], "text": note["text"],
                                   "stream": note["stream"], "offsets": note["offsets"]})
-        result["dimension_evidence"] = dimension_evidence(xml, list(iter_display_items(container, [])))
+        result["dimension_evidence"] = {
+            **dimension_evidence(xml, list(iter_display_items(container, []))),
+            "binary_values": binary_dimensions(container),
+            "compound_widths": compound_widths(entities or []),
+        }
     return result
 
 
