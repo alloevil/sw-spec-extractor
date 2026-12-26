@@ -79,6 +79,29 @@ class PinnedRecoveryTests(unittest.TestCase):
                 with patch("cad.run.analyze_bytes", side_effect=changed):
                     self.assertTrue(check()["errors"], (k, change))
 
+    def test_layer_and_source_mutations_cannot_pass_current_analysis(self):
+        from unittest.mock import patch
+
+        from cad.run import check_document
+
+        _, baseline, refs = load_inputs()
+        for key, field, child, name, value in (
+            ("LC9", "projection_layers", None, "mask", 99),
+            ("HT18", "sources", "material_records", "offset", -1),
+            ("HT33", "sources", "issues", "definition_offset", 0),
+        ):
+            with self.subTest(key=key):
+                raw, doc = self.get(key)
+                data = (self.cache / (key + ".slddrw")).read_bytes()
+                addition = doc["drawing"][field]
+                rows = addition if child is None else addition[child]
+                rows[0][name] = value
+                legacy = analyze_bytes(data, raw["file"], include_recovery=False)
+                self.assertNotIn(field, legacy["drawing"])
+                with patch("cad.run.analyze_bytes", side_effect=[legacy, doc]):
+                    report = check_document(key, data, raw["file"], baseline[key], refs.get(key), False)
+                self.assertTrue(report["errors"])
+
     def test_general_notes(self):
         for k in ("ctc_02", "ftc_11"):
             with self.subTest(k=k):
