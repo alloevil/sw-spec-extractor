@@ -129,6 +129,7 @@ def run(cache, fetch=False, raw_only=False):
         "completeness": "unverified",
         "without_external_pdf": sorted(k for k, ref in manifest["cases"].items()
                                        if "member" not in ref and "url" not in references.get(k, {})),
+        "projection_review": [k for k, result in results.items() if result.get("projection_review")],
         "material_review": [k for k, result in results.items() if result.get("material_review")],
         "native_review": [k for k, result in results.items() if result.get("native_review")],
         "counts": dict(totals),
@@ -138,7 +139,8 @@ def run(cache, fetch=False, raw_only=False):
 
 
 def exit_code(report, strict):
-    reviews = any(report.get(field) for field in ("review", "native_review", "material_review", "without_external_pdf"))
+    gates = ("review", "native_review", "material_review", "projection_review", "without_external_pdf")
+    reviews = any(report.get(field) for field in gates)
     return int(bool(report["regression"]["failed"] or (strict and reviews)))
 
 

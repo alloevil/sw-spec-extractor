@@ -129,6 +129,29 @@ class PinnedRecoveryTests(unittest.TestCase):
                     self.assertEqual([v["text"] for v in datum["members"]], ["E", "F", "G"])
                     self.assertEqual([v["text"] for v in datum["modifiers"]], ["<MOD-MMC>"] * 3)
 
+    def test_unbound_frame_must_agree_with_every_display_token(self):
+        from copy import deepcopy
+
+        from cad.recovery import check_open_frame
+
+        for case, offset in (("ctc_02", 174831), ("ftc_10", 149526)):
+            raw, _ = self.get(case)
+            result = {"errors": []}
+            check_open_frame(case, raw, self.refs[case], result)
+            self.assertFalse(result["errors"])
+            self.assertFalse(result["frame_evidence"]["association_verified"])
+            for field in ("display", "swift"):
+                changed = deepcopy(raw)
+                if field == "display":
+                    next(r for r in changed["display_records"] if r["offset"] == offset)["text"] = "wrong"
+                else:
+                    target = "LPROF" if case == "ctc_02" else "FLAT"
+                    frames = changed["swift_prefix"][0]["frames"]
+                    next(f for f in frames if f["symbol"] == target)["values"][0]["text"] = "wrong"
+                report = {"errors": []}
+                check_open_frame(case, changed, self.refs[case], report)
+                self.assertTrue(report["errors"])
+
     def test_pre_root_evidence(self):
         for k, code, value, offset, datums, kind, name in (
             ("ctc_02", "LPROF", "0.25", 52576, ["A", "B", "C"], "LineProfile", "Line Profile6"),
@@ -148,6 +171,55 @@ class PinnedRecoveryTests(unittest.TestCase):
                         any("Reference Line1 is an invalid" in r["text"] for r in source["diagnostics"])
                     )
                 self.assertFalse(any(r["kind"] == kind for r in raw["dimxpert_pmi"][0]["annotations"]))
+
+    def test_ftc09_slot_patterns_keep_each_width_member(self):
+        from copy import deepcopy
+
+        from sw_spec_extractor.dimensions import compound_widths
+
+        raw, doc = self.get("ftc_09")
+        widths = doc["dimension_evidence"]["compound_widths"]
+        self.assertEqual(
+            [(w["annotation"], w["feature"], round(w["width"], 3)) for w in widths],
+            [("Width17", "Width16", 3.556), ("Width27", "Slot13", 9.525),
+             ("Width33", "Slot10", 6.35), ("Width33", "Slot11", 6.35),
+             ("Width34", "Width7", 6.35), ("Width34", "Width8", 6.35)],
+        )
+        self.assertEqual([w.get("pattern_id") for w in widths[-2:]], ["F64064280"] * 2)
+        damaged = deepcopy(raw["dimxpert_entities"])
+        root = damaged[0]["root"]
+        group, = [f for f in root["children"]["Features"] if f["strings"].get("ObjectName") == "Width Pattern1"]
+        children = group["children"]["RelatedObjects"][1]["children"]["RelatedObjects"]
+        children[1]["refs"]["Features"] = children[0]["refs"]["Features"]
+        self.assertEqual(compound_widths(damaged), widths[:-2])
+
+    def test_ftc10_straightness_is_not_flatness(self):
+        raw, _ = self.get("ftc_10")
+        (prefix,) = raw["swift_prefix"]
+        names = {d["offset"]: d["text"] for d in prefix["diagnostics"]}
+        self.assertEqual(names[205944], "Flatness1")
+        self.assertEqual(names[249289], "Straightness1")
+        self.assertIn("invalid feature type for a straightness tolerance", names[249364])
+        frames = {f["offset"]: (f["symbol"], f["values"][0]["text"]) for f in prefix["frames"]}
+        self.assertEqual(frames[11000], ("FLAT", "0.2"))
+        self.assertEqual(frames[88338], ("STRAIGHT", "0.2/15"))
+
+    def test_ftc11_unrounded_width_has_separate_provenance(self):
+        _, doc = self.get("ftc_11")
+        dims = doc["dimension_evidence"]
+        (width,) = dims["compound_widths"]
+        self.assertEqual((width["annotation_id"], width["feature_id"]), ("A1733200408", "F1733201176"))
+        self.assertAlmostEqual(width["width"], 1.924996912, places=12)
+        self.assertLess(width["width"], 1.925)
+        (txd,) = [x for x in dims["binary_values"] if x["name"] == "TXD3"]
+        self.assertEqual(txd["value_offset"], 23891)
+        self.assertAlmostEqual(txd["raw_value"] * 1000, width["width"], places=12)
+        d4 = [r for r in dims["binary_values"] if r["name"] == "D4"]
+        self.assertEqual(len(d4), 6)
+        self.assertEqual([r["value_offset"] for r in d4[-2:]], [58126, 58267])
+        self.assertLess(d4[-2]["raw_value"], d4[-1]["raw_value"])
+        self.assertEqual(d4[-1]["raw_value"], 0.001925)
+        self.assertFalse(any("owner" in x for x in d4))
 
     def test_ftc11_conflict_is_preserved(self):
         raw, doc = self.get("ftc_11")

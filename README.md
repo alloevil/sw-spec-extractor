@@ -105,7 +105,9 @@ Check `drawing.material_evidence` for supported material labels and alloy declar
 
 ## Source evidence
 
-Both raw and analyzed JSON include `swift_prefix` for display frames preceding the serialized DimXpert root. These may overlap typed annotations. Keep the two populations separate. Part analysis includes `dimension_evidence` for XML dimensions and displayed ± strings with no inferred association. The PMI tab shows these records separately.
+Both raw and analyzed JSON include `swift_prefix` for display frames preceding the serialized DimXpert root. These may overlap typed annotations. Keep the two populations separate. Part analysis includes `dimension_evidence` for XML dimensions and displayed ± strings with no inferred association. The PMI tab shows these records separately. `binary_values` retains repeated D/TXD names with stream offsets and unrounded scalars. `compound_widths` follows explicit dimension and geometry references. Raw scalars and geometry widths can use different units.
+
+Overlapping first-angle and third-angle labels are reported in `drawing.projection_review`. Check the intended projection in the original drawing before using it.
 
 The requirements list can also contain numbered notes confirmed by matching XML and feature text, and drawing finish labels paired with an adjacent value. Use their stream and `offsets` to inspect the original records. A bare finish value carries no inferred unit.
 
@@ -125,6 +127,7 @@ The [corpus and review guide](tests/cad/README.md) covers 11 NIST parts and 30 d
 | `src/sw_spec_extractor/container.py` | SolidWorks 2015+ block & pre-2015 OLE2 container parser | Yes |
 | `src/sw_spec_extractor/properties.py` | Summary, custom/config properties, materials, mass, embeddings | Yes |
 | `src/sw_spec_extractor/notes.py` | 3D Notes (`moGenericText_c`), `PMISemanticDataDB`, DimXpert PMI | Yes |
+| `src/sw_spec_extractor/dimensions.py` | Unrounded dimension records and width references | Yes |
 | `src/sw_spec_extractor/swift.py` | Pre-root SWIFT display frames and diagnostic strings | Yes |
 | `src/sw_spec_extractor/evidence.py` | Stream audit, XML inventory and linked annotation objects | Yes |
 | `src/sw_spec_extractor/drawing.py` | `.slddrw` `DisplayLists` text extraction & paragraph merging | Yes |

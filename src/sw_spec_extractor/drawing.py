@@ -504,3 +504,32 @@ def drawing_materials(items: list[dict], xml_notes: set[str]) -> list[dict]:
                 conflict = "temper"
             result.append(_material_record([row, entry], conflict))
     return result
+
+
+def projection_review(items: list[dict]) -> list[dict]:
+    """Report overlapping label alternatives without choosing a visible projection."""
+    labels = {"FIRST ANGLE PROJECTION", "THIRD ANGLE PROJECTION"}
+    candidates = [
+        r
+        for r in items
+        if (r.get("text") or "").strip().upper() in labels
+        and r.get("x_m") is not None
+        and r.get("y_m") is not None
+        and (r.get("font_height_mm") or 0) > 0
+    ]
+    issues = []
+    for i, a in enumerate(candidates):
+        for b in candidates[i + 1 :]:
+            if not _same_space(a, b) or a["text"].strip().upper() == b["text"].strip().upper():
+                continue
+            limit = min(a["font_height_mm"], b["font_height_mm"]) / 4000
+            if math.hypot(a["x_m"] - b["x_m"], a["y_m"] - b["y_m"]) <= limit:
+                issues.append(
+                    {
+                        "sheet_name": a["sheet_name"],
+                        "stream": "Contents/DisplayLists",
+                        "offsets": [a["offset"], b["offset"]],
+                        "labels": [a["text"], b["text"]],
+                    }
+                )
+    return issues

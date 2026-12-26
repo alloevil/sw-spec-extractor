@@ -325,12 +325,25 @@
           ${s.diagnostics.length ? `<details><summary>名称和警告原文（未绑定）</summary>
             ${s.diagnostics.map(d => `<p>${esc(d.offset)} · ${esc(d.text)}</p>`).join("")}</details>` : ""}
         </div>`).join("");
-      if (!dims || !(dims.xml.length || dims.display.length)) return cards;
+      if (!dims) return cards;
+      const widths = dims.compound_widths || [];
+      const values = dims.binary_values || [];
+      if (!(dims.xml.length || dims.display.length || widths.length || values.length)) return cards;
       return cards + `<div class="card">
         <h3>尺寸来源核对</h3>
         <p>显示流与 XML 分列，数值相近不能确定是否属于同一尺寸。</p>
         ${dims.display.length ? `<details open><summary>带 ± 的显示文本（${dims.display.length}）</summary>
           <table>${dims.display.map(r => `<tr><td>${esc(r.offset)}</td><td>${esc(r.text)}</td></tr>`).join("")}</table></details>` : ""}
+        ${widths.length ? `<details open><summary>由标注引用的几何宽度（${widths.length}）</summary>
+          <table><tr><th>标注</th><th>阵列 ID</th><th>特征</th><th>宽度原值</th></tr>
+          ${widths.map(r => `<tr><td>${esc(r.annotation)} · ${esc(r.annotation_id)}</td><td>${esc(r.pattern_id)}</td>
+            <td>${esc(r.feature)} · ${esc(r.feature_id)}</td><td>${esc(r.width)}</td></tr>`).join("")}</table>
+          </details>` : ""}
+        ${values.length ? `<details><summary>二进制尺寸记录（${values.length}）</summary>
+          <p>保留文件中的数值和偏移。未换算单位，同名记录可能属于不同对象。</p>
+          <table><tr><th>流</th><th>名称</th><th>值偏移</th><th>原始数值</th></tr>
+          ${values.map(r => `<tr><td>${esc(r.stream)}</td><td>${esc(r.name)}</td><td>${esc(r.value_offset)}</td>
+            <td>${esc(r.raw_value)}</td></tr>`).join("")}</table></details>` : ""}
         <details><summary>XML 尺寸（${dims.xml.length}）</summary>
         <table><tr><th>父对象</th><th>名称</th><th>原文</th></tr>
         ${dims.xml.map(r => `<tr><td>${esc(r.owner)}</td><td>${esc(r.name)}</td><td>${esc(r.text)}</td></tr>`).join("")}</table>
@@ -355,6 +368,13 @@
             <span style="color:var(--muted);font-size:13px;">自动聚合 3D 注释、2D 工程图技术说明段落与说明类自定义属性</span>
             <button class="secondary" onclick="copySpecs()">复制全部技术要求</button>
           </div>
+          ${(doc.drawing?.projection_review || []).map(r => `
+            <div class="card">
+              <h3>投影方式待核对 · ${esc(r.sheet_name)}</h3>
+              <p>同一位置有两种投影标注，无法仅凭显示流确定哪一种生效。</p>
+              <small>${esc(r.stream)} · 偏移 ${esc(r.offsets.join(", "))}</small>
+              <pre class="spec-box">${esc(r.labels.join("\n"))}</pre>
+            </div>`).join("")}
           ${(doc.drawing?.material_evidence || []).map(m => `
             <div class="card">
               <h3>材料标注 · ${esc(m.sheet_name)}</h3>

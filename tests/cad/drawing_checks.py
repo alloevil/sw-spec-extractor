@@ -79,6 +79,19 @@ def check_visual(key, raw, errors):
 
 def check_drawing_sources(key, raw, result):
     errors, counts = result["errors"], result["counts"]
+    if key in MATERIALS:
+        # On these pinned LC drawings the two labels occupy the same title block location.
+        records = [r for r in raw["display_records"] if r["text"].strip() in
+                   ("FIRST ANGLE PROJECTION", "THIRD ANGLE PROJECTION")]
+        if ([r["text"] for r in records] != ["FIRST ANGLE PROJECTION", "THIRD ANGLE PROJECTION"]
+                or any(r["sheet_name"] != "Sheet1" for r in records)
+                or any(abs(records[0][axis] - records[1][axis]) > 0.0005 for axis in ("x_m", "y_m"))):
+            errors.append("projection label sources differ")
+        else:
+            result["projection_review"] = [{
+                "sheet_name": "Sheet1", "stream": "Contents/DisplayLists",
+                "offsets": [r["offset"] for r in records], "labels": [r["text"] for r in records],
+            }]
     if key in VISUAL:
         counts["preview_text_hits"] = check_visual(key, raw, errors)
         result["coverage"]["visual_probe"] = "negative control" if key == "CN3" else "selected labels"
@@ -154,6 +167,7 @@ def expected_drawing(key, raw, legacy, analysis, result):
                 errors.append("missing view in replay")
             drawing[name] = rows
         counts["analysis_view_owners"] = len(views)
+    drawing["projection_review"] = result.get("projection_review", [])
     drawing["display_symbols"] = raw["display_symbols"]
     counts["analysis_symbols"] = len(raw["display_symbols"])
     drawing["material_evidence"] = expected_materials(key, raw, errors)
