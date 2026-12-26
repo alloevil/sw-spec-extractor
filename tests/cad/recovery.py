@@ -11,6 +11,7 @@ from pathlib import Path
 
 from cad.checks import _read_string, check_pdf
 from cad.pdf_labels import selected
+from cad.drawing_checks import check_drawing_sources, expected_drawing, preview_size
 from sw_spec_extractor import parse_container_bytes
 
 LABELS = json.loads(Path(__file__).with_name("lc_labels.json").read_text(encoding="utf-8"))
@@ -120,14 +121,10 @@ def check_sheet_evidence(container, raw, errors):
     sizes = []
     for i in range(n):
         png = container.get(f"Images/Sheet_{i}").data
-        if (
-            not png.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
-            or len(png) < 33
-            or zlib.crc32(png[12:29]) != int.from_bytes(png[29:33], "big")
-        ):
-            errors.append(f"invalid PNG header for preview {i}")
-            continue
-        sizes.append(struct.unpack_from(">II", png, 16))
+        try:
+            sizes.append(preview_size(png))
+        except (ValueError, zlib.error) as exc:
+            errors.append(f"invalid PNG preview {i}: {exc}")
     return sizes
 
 
@@ -147,6 +144,9 @@ def check_current(key, data, raw, analysis, original, legacy, reference, result)
             "preview_sizes": sizes,
         }
         counts["internal_only_preview_headers"] = len(sizes)
+        counts["internal_png_payloads"] = len(sizes)
+    if raw["doc_type"] == "drawing":
+        check_drawing_sources(key, raw, result)
     if key == "ftc_11":
         dims = expected_dimensions(raw)
         (display,) = [x for x in dims["display"] if x["offset"] == 53543]
@@ -168,6 +168,8 @@ def check_current(key, data, raw, analysis, original, legacy, reference, result)
     expected = {**legacy, "swift_prefix": raw["swift_prefix"]}
     if raw["doc_type"] == "part":
         expected["dimension_evidence"] = expected_dimensions(original)
+    if raw["doc_type"] == "drawing":
+        expected["drawing"] = expected_drawing(key, raw, legacy, analysis, result)
     resolved = []
     if key in ("ctc_02", "ftc_11"):
         rows = [

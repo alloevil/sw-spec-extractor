@@ -79,8 +79,8 @@ def read_sheet_names(container: Container) -> list[str]:
     names: list[str] = []
     for _ in range(count):
         name, next_pos = read_mfc_cstring(data, pos)
-        if name is None:
-            break
+        if not name or name in names or "\ufffd" in name:
+            return []
         names.append(name)
         pos = next_pos
     return names
@@ -229,17 +229,28 @@ def iter_display_records(
             yield record
 
 
+def _view_source(record: dict) -> dict:
+    if "view_trailer_offset" not in record:
+        return {}
+    return {k: record[k] for k in ("offset", "view_trailer_offset", "sheet_index_offset")}
+
+
 def extract_displaylist_texts(
-    container: Container, *, sheet_names: list[str] | None = None
+    container: Container, *, sheet_names: list[str] | None = None, resolve_views: bool = True
 ) -> list[dict[str, Any]]:
-    """Build the legacy normalized drawing view from the original records."""
+    """Preserve the normalized filters and carry verified view ownership into analysis."""
     names = read_sheet_names(container) if sheet_names is None else sheet_names
+    has_directory = bool(names or container.get("SheetPreviews/SheetNames"))
     items = []
-    for rec in iter_display_records(container, names, legacy=True):
+    for rec in iter_display_records(container, names, legacy=not resolve_views):
+        if (not rec.get("text") or not 16 <= rec["code"] <= 4096
+                or any(rec[k] is None or abs(rec[k]) > 50 for k in ("x_m", "y_m"))):
+            continue
         clean = rec["text"].replace("\r\n", "\n").strip()
         if clean:
             items.append({
-                **({"sheet_name": rec["sheet_name"]} if names else {}),
+                **({"sheet_name": rec["sheet_name"]} if has_directory else {}),
+                **_view_source(rec),
                 "x_mm": round(rec["x_m"] * 1000.0, 2),
                 "y_mm": round(rec["y_m"] * 1000.0, 2),
                 "font_height_mm": rec["font_height_mm"],
@@ -324,6 +335,7 @@ def _merge_sheet(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         blocks.append(
             {
                 **({"sheet_name": head["sheet_name"]} if "sheet_name" in head else {}),
+                **_view_source(head),
                 "x_mm": head["x_mm"],
                 "y_mm": head["y_mm"],
                 "line_count": len(lines),
@@ -338,16 +350,16 @@ def merge_text_paragraphs(texts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Merge each sheet separately. Without sheet metadata, keep single-sheet behavior."""
     groups: dict[str | int, list[dict[str, Any]]] = {}
     for i, item in enumerate(texts):
-        # Unassigned views in a multi-sheet document must not be combined by XY.
+        # View coordinates are local. Keep each annotation isolated as in the historical output.
         sheet = item.get("sheet_name", "")
-        groups.setdefault(i if sheet is None else sheet, []).append(item)
+        groups.setdefault(i if sheet is None or "view_trailer_offset" in item else sheet, []).append(item)
     return [block for rows in groups.values() for block in _merge_sheet(rows)]
 
 
-def extract_drawing_info(container: Container) -> dict[str, Any]:
+def extract_drawing_info(container: Container, *, resolve_views: bool = True) -> dict[str, Any]:
     """Extract sheet names, raw display texts, merged paragraphs, and spec candidates."""
     sheets = read_sheet_names(container)
-    raw_texts = extract_displaylist_texts(container, sheet_names=sheets)
+    raw_texts = extract_displaylist_texts(container, sheet_names=sheets, resolve_views=resolve_views)
     paragraphs = merge_text_paragraphs(raw_texts)
     spec_candidates = [p for p in paragraphs if p["is_spec_candidate"]]
     return {
@@ -363,7 +375,7 @@ def finish_pairs(items: list[dict], xml_notes: set[str]) -> list[dict]:
     """Join split title-block notes only with independent text and layout evidence."""
     pairs = []
     for i, label in enumerate(items[:-1]):
-        title = label.get("text", "").strip()
+        title = (label.get("text") or "").strip()
         if not re.fullmatch(r"(?:machined )?surface finish(?:es)?\s*[:：]?|表面粗糙度\s*[:：]?", title, re.I):
             continue
         sheet, height = label.get("sheet_name"), label.get("font_height_mm")
@@ -381,7 +393,7 @@ def finish_pairs(items: list[dict], xml_notes: set[str]) -> list[dict]:
                     or row.get("view_trailer_offset") != label.get("view_trailer_offset")
                     or "transform" in row or row.get("x_m") is None or row.get("y_m") is None):
                 continue
-            if not re.fullmatch(r"(?:Ra\s*)?\d+(?:[.,]\d+)?", row.get("text", "").strip(), re.I):
+            if not re.fullmatch(r"(?:Ra\s*)?\d+(?:[.,]\d+)?", (row.get("text") or "").strip(), re.I):
                 continue
             dx = (row["x_m"] - label["x_m"]) * 1000 / height
             dy = abs(row["y_m"] - label["y_m"]) * 1000 / height
@@ -395,3 +407,100 @@ def finish_pairs(items: list[dict], xml_notes: set[str]) -> list[dict]:
             pairs.append({"source": "Drawing finish pair", "sheet_name": sheet, "text": title+"\n"+text,
                           "stream": "Contents/DisplayLists", "offsets": [label["offset"], value["offset"]]})
     return pairs
+
+
+# Title block material entries are distinct from instructions and BOM rows.
+_MATERIAL_VALUE = re.compile(
+    r"\b(?:alumin(?:um|ium)|steel|titanium|acrylic|polymer|thermoplastic|brass|"
+    r"see bill of materials)\b|铝合金|不锈钢|合金钢|黄铜|尼龙",
+    re.I,
+)
+_ALLOY = r"(?P<grade>[1-8]\d{3})(?:-(?P<temper>[A-Z]\d{1,3}|\d{1,3}[A-Z]))?"
+_ALLOY_CLAUSE = re.compile(r"\d+[.、]\s*材料(?:及成型工艺)?[:：]\s*铝合金\s*" + _ALLOY + r"(?=[ +;；，,]|$)")
+_ALLOY_ENTRY = re.compile(_ALLOY + r"(?:\s*(?:铝)?合金)?")
+
+
+def _same_space(a: dict, b: dict) -> bool:
+    # Saved title blocks have sub-picometre roundoff in the drawing plane.
+    az, bz = a.get("z_m", 0), b.get("z_m", 0)
+    if az is None or bz is None or not math.isclose(az, bz, abs_tol=1e-12, rel_tol=0):
+        return False
+    return bool(
+        a.get("sheet_name")
+        and all(a.get(k) == b.get(k) for k in ("sheet_name", "view_trailer_offset"))
+        and "transform" not in a
+        and "transform" not in b
+    )
+
+
+def _material_record(rows: list[dict], conflict: str | None = None) -> dict:
+    return {
+        "sheet_name": rows[0]["sheet_name"],
+        "stream": "Contents/DisplayLists",
+        "offsets": [r["offset"] for r in rows],
+        "text": "\n".join(r["text"].strip() for r in rows),
+        "conflict": conflict,
+    }
+
+
+def _under_label(label: dict, group: list[dict]) -> bool:
+    height = (label.get("font_height_mm") or 0) / 1000
+    if height <= 0 or label.get("x_m") is None or label.get("y_m") is None:
+        return False
+    last = label["y_m"]
+    for row in group:
+        if not _same_space(label, row) or row.get("x_m") is None or row.get("y_m") is None:
+            return False
+        if not (
+            -height <= row["x_m"] - label["x_m"] <= 18 * height
+            and 0.5 * height <= last - row["y_m"] <= 3 * height
+        ):
+            return False
+        last = row["y_m"]
+    return True
+
+
+def drawing_materials(items: list[dict], xml_notes: set[str]) -> list[dict]:
+    """Pair complete XML notes with explicit labels or numbered alloy instructions."""
+    if not xml_notes:
+        return []
+    texts = [(r.get("text") or "").strip() for r in items]
+    candidates = {}
+    clauses = set()
+    for note in xml_notes:
+        lines = tuple(line.strip() for line in note.splitlines() if line.strip())
+        if lines and _MATERIAL_VALUE.search(lines[0]):
+            candidates.setdefault(lines[0], []).append(lines)
+        if lines and _HEADING.fullmatch(lines[0]):
+            clauses.update(lines[1:])
+    values = []
+    entries = []
+    for i, text in enumerate(texts):
+        for lines in candidates.get(text, ()):
+            if tuple(texts[i : i + len(lines)]) == lines:
+                values.append(items[i : i + len(lines)])
+        if text in xml_notes and (match := _ALLOY_ENTRY.fullmatch(text)):
+            # A bare four-digit number can be a year or dimension.
+            if match["temper"] or "合金" in text:
+                entries.append((items[i], match))
+
+    material_label = re.compile(r"(?:material|材料)\s*[:：]?", re.I)
+    labels = [r for r, t in zip(items, texts) if material_label.fullmatch(t)]
+    result = []
+    for row, text in zip(items, texts):
+        if material_label.fullmatch(text):
+            options = [group for group in values if _under_label(row, group)]
+            if len(options) == 1 and sum(_under_label(other, options[0]) for other in labels) == 1:
+                result.append(_material_record([row, *options[0]]))
+        elif text in clauses and (spec := _ALLOY_CLAUSE.match(text)):
+            matches = [(r, m) for r, m in entries if _same_space(row, r)]
+            if len(matches) != 1:
+                continue
+            entry, grade = matches[0]
+            conflict = None
+            if grade["grade"] != spec["grade"]:
+                conflict = "grade"
+            elif grade["temper"] and spec["temper"] and grade["temper"] != spec["temper"]:
+                conflict = "temper"
+            result.append(_material_record([row, entry], conflict))
+    return result

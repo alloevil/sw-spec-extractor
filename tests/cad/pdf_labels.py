@@ -19,6 +19,11 @@ def selected(s):
 def build(folder):
     import fitz
 
+    if __package__:
+        from .drawing_checks import MATERIALS
+    else:
+        from drawing_checks import MATERIALS
+
     refs = json.loads((HERE / "references.json").read_text(encoding="utf8"))
     out = {}
     for case, ref in refs.items():
@@ -33,6 +38,10 @@ def build(folder):
             pages = []
             for page in doc:
                 lines = [s.strip() for s in page.get_text().splitlines()]
+                if not pages:
+                    material = ["MATERIAL", *MATERIALS[case].splitlines()]
+                    if [s for s in lines if s in material] != material:
+                        raise ValueError(case + " material differs")
                 counts = Counter(s for s in lines if selected(s))
                 if not counts or not any(s.endswith(".SLDDRW") for s in counts):
                     raise ValueError(case + " empty PDF text layer")

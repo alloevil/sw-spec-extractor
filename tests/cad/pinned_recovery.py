@@ -171,6 +171,41 @@ class PinnedRecoveryTests(unittest.TestCase):
             any(r["offset"] == 84903 and "DIRECTLYTOLERANCED" in r["text"] for r in raw["display_records"])
         )
 
+    def test_analysis_keeps_all_verified_view_owners(self):
+        for case, count in [("LC1", 6), ("LC2", 48), ("CN6", 3)]:
+            with self.subTest(case=case):
+                raw, doc = self.get(case)
+                src = [r for r in raw["display_records"] if r.get("view_trailer_offset")]
+                self.assertEqual(len(src), count)
+                for field in ("raw_texts", "merged_blocks"):
+                    rows = doc["drawing"][field][-count:]
+                    self.assertEqual(
+                        [(x["text"], x["sheet_name"]) for x in rows],
+                        [(r["text"].strip(), r["sheet_name"]) for r in src],
+                    )
+                    self.assertEqual([x["offset"] for x in rows], [r["offset"] for r in src])
+
+    def test_materials_and_conflicts_are_traceable(self):
+        for case in [k for k in self.refs if k.startswith("LC")] + [
+            "LC35",
+            "HT0",
+            "HT20",
+        ]:
+            with self.subTest(case=case):
+                raw, doc = self.get(case)
+                (field,) = doc["drawing"]["material_evidence"]
+                rows = {r["offset"]: r["text"].strip() for r in raw["display_records"]}
+                self.assertEqual([rows[i] for i in field["offsets"]], field["text"].splitlines())
+                self.assertEqual(field["conflict"], {"HT0": "grade", "HT20": "temper"}.get(case))
+                self.assertEqual(field["sheet_name"], raw["sheet_names"][0])
+
+    def test_display_symbols_survive_analysis_in_source_order(self):
+        for case, n in (("CN0", 4), ("CN8", 8), ("LC9", 3), ("HT0", 13)):
+            with self.subTest(case=case):
+                raw, doc = self.get(case)
+                self.assertEqual(len(raw["display_symbols"]), n)
+                self.assertEqual(doc["drawing"]["display_symbols"], raw["display_symbols"])
+
     def test_lc9_no_phantom_sheet(self):
         raw, doc = self.get("LC9")
         self.assertEqual(raw["sheet_names"], ["Sheet1"])

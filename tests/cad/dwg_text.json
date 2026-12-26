@@ -1,0 +1,88 @@
+{
+  "sources": {
+    "DS0": {
+      "url": "https://raw.githubusercontent.com/fyjgtddco/DSH-SW-and-CAD/8aacee0d3b55f16f3cce13fa49db49aaa3af18fd/engineering/examples/DSH_%E5%85%B3%E8%8A%82%E7%94%B5%E6%9C%BA%E5%A3%B3.dwg",
+      "sha256": "afbbd652f5b11cde0ac024db669733af93cdc28bbc70f385dc380e0f3c4b4cc6",
+      "extra": [
+        "0.562"
+      ]
+    },
+    "DS1": {
+      "url": "https://raw.githubusercontent.com/fyjgtddco/DSH-SW-and-CAD/8aacee0d3b55f16f3cce13fa49db49aaa3af18fd/engineering/examples/DSH_%E5%85%B3%E8%8A%82%E8%BD%B4.dwg",
+      "sha256": "87bbfd13963071f1ac1e3083541ef0c1cda5f5d927898a8ed74cc1f074578c08",
+      "extra": [
+        "0.408"
+      ]
+    },
+    "DS4": {
+      "url": "https://raw.githubusercontent.com/fyjgtddco/DSH-SW-and-CAD/8aacee0d3b55f16f3cce13fa49db49aaa3af18fd/engineering/examples/DSH_%E5%A4%B9%E7%88%AA.dwg",
+      "sha256": "2da54899c052850affcf145ec02b584884e5d64bbbe80da24115c876c19aed82",
+      "extra": [
+        "0.070"
+      ]
+    }
+  },
+  "common": [
+    "审核",
+    "校核",
+    "设计",
+    "标记",
+    "处数",
+    "分区",
+    "更改文件号",
+    "签名",
+    "年 月 日",
+    "工艺",
+    "标准化",
+    "批准",
+    "阶 段 标 记",
+    "共  张",
+    "第  张",
+    "重量",
+    "比例",
+    "日期",
+    "签字",
+    "底图总号",
+    "旧底图总号",
+    "描校",
+    "描图",
+    "借(通)用件登记",
+    "零 件 代 号",
+    "版本",
+    "主管设计",
+    "替代",
+    "“图样代号”",
+    "“图样代号”",
+    "1:1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "“图样名称”",
+    "材质 <未指定>",
+    "2",
+    "2",
+    "7",
+    "7",
+    "6",
+    "6",
+    "5",
+    "5",
+    "4",
+    "4",
+    "3",
+    "3",
+    "8",
+    "8",
+    "F",
+    "E",
+    "D",
+    "D",
+    "C",
+    "C",
+    "B",
+    "B",
+    "A",
+    "A"
+  ]
+}
