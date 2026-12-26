@@ -5,12 +5,13 @@ Run from the repository root with Python 3.10+ and `olefile` installed. The suit
 ```console
 python tests/cad/run.py --fetch --raw-only --report .cad-cache/extraction.json
 python tests/cad/run.py --report .cad-cache/regression.json
+python tests/cad/pinned_recovery.py -v
 python tests/cad/run.py --raw-only --strict --report .cad-cache/review.json
 ```
 
 - The first run fetches missing files. Subsequent runs can be fully offline. For a different cache use `--cache DIR` with `nist-cad.zip` and the 30 `<case ID>.slddrw` files. Missing, modified or unreadable inputs fail the run. A corrupt cache entry must be inspected and replaced explicitly.
 - Normal runs fail on changes, exceptions and any unregistered or unexpectedly resolved discrepancy. Review items remain visible, including in GitHub Actions artifacts. `--strict` also returns 1 for any known open item. Both modes report completeness as unverified.
-- `--raw-only` never calls `analyze_bytes`. The full run checks the existing output as an additional step. The 41 cases are mandatory and separate from the optional `samples/` demo tests.
+- `--raw-only` never calls `analyze_bytes`. The full run also checks both historical and current analysis. Set the CAD_CACHE environment variable for pinned_recovery.py if the cache is outside the default directory. The 41 cases are mandatory and separate from the optional `samples/` demo tests.
 - For one file use `sw-spec-cli --raw FILE`. `offset` and exclusive `end` in raw records are byte offsets in the named **decompressed** stream. Recover the referenced bytes with `parse_container_bytes(data).get(record["stream"]).data[record["offset"]:record["end"]]` for records with a valid end. Record IDs are meaningful only with the same file hash.
 
 ## Evidence and limits
@@ -22,6 +23,16 @@ python tests/cad/run.py --raw-only --strict --report .cad-cache/review.json
 | PMI mapping | Names, linked features and three tolerance fields are checked against the decoded tree and the historical 423-row snapshot. | This checks projection. It cannot independently certify every source entity or feature association. |
 | External references | First-page checks from 11 NIST PDFs and 10 companion LC PDFs, plus view text from both pages of LC1 and LC2. See [references.json](references.json). | These are fixed observations. Twenty drawings have no external PDF checks. CN6 has a separate visual check against the two embedded previews. |
 | Legacy analysis | Compare all candidate groups and 66 previously selected paragraphs by text hash, sheet and multiplicity. | The 66 selections came from historical normalized text. They cannot measure recall. An empty selection does not prove absence of instructions. |
+
+## Independent checks for recovered records
+
+The runner replays extraction and analysis with `include_recovery=False` against the unchanged hashes and issue codes. It then runs the default API. The complete default raw result must equal the replay plus separately checked SWIFT evidence. The complete default analysis must equal the replay plus precisely enumerated additions from source records and references. A dropped, reordered or unexpected row fails. No matching entries are removed from the actual output before comparison. The original PDF check runs again for changed requirements. Per-case `legacy_review` and `resolved_legacy_issues` record the difference. The current `review` and separate `native_review` both block strict mode.
+
+- For CTC-02 and FTC-11 check both source offsets, one recovered block in each analysis view and the original punctuation. The PDF comparison still reports FTC-11 clause 4. A separate test demonstrates that inserting one hyphen on a comparison copy accounts for the discrepancy.
+- For the 10 LC drawings with PDFs, [lc_labels.json](lc_labels.json) is a count of full lines selected from the PDF text layers by [pdf_labels.py](pdf_labels.py). It covers LC identifiers, drawing filenames, the finish label and value, and a continuation notice. Match the multiset of (sheet, trimmed text), including duplicates. The 180 occurrences define a narrow subset of 12 pages. To verify the labels, install PyMuPDF separately and run `python tests/cad/pdf_labels.py PDF_DIR` with files named LC1.pdf, LC2.pdf, etc. The script checks hashes and page counts and never reads CAD output.
+- LC35 has the same split label and value supported by native text and geometry only. The report lists all 20 drawings without an external PDF. For these files check directory entries, sheet attribution and the PNG header and IHDR CRC for each declared sheet. These internal checks cannot verify visual content or recall.
+- Compare literal UTF-16 GTOL symbols before the SWIFT root with the parser inventory and read decoded tokens back from their offsets. Check known compound datums, modifiers, projected zones and unequal tolerances in the pinned tests. A frame is presentation evidence. Repeated or inactive frames can exist. Never add this count to the 423 typed annotations.
+- Reject omissions, extra requirements, bad offsets, altered source fields and unsupported frame layouts in the test corpus. The supplementary tests require the verified CAD cache. Regular unittest discovery remains independent of these fixtures.
 
 ## Raw output
 
@@ -41,7 +52,24 @@ Open reviews are tracked separately.
 
 - CTC-02 shows line profile 0.25 (open arc, `LPROF`). The earlier transcription called it surface profile. FTC-10 shows flatness 0.2 (`FLAT`). Both symbol/value pairs are present in the display stream. Neither has a corresponding typed row in the SWIFT projection. Keep the display evidence and the structured association separate.
 - FTC-11 clause 4 differs by a hyphen between the PDF and the native records. LC9 has a second sheet preview containing a template despite one sheet in the directory and PDF.
-- The legacy note view omits general notes from CTC-02 and FTC-11. Ten legacy drawing views lack a combined finish label and value. Raw extraction keeps the label and number independently.
+- The two missing general notes and ten PDF-backed finish pairs are present in the default analysis. The historical replay continues to reproduce those omissions. Raw extraction keeps the label and number independently.
+
+## Windows verification
+
+Use a checkout with Python 3.10+ and olefile 0.47. For an offline workstation transfer the verified cache and a local wheel directory. From PowerShell at the repository root run the following, checking each exit code. Expect 0 except for the last command, which must return 1 while the reviews above remain open.
+
+```powershell
+$env:PYTHONUTF8 = "1"
+$env:PYTHONPATH = "src"
+python -m pip install --no-index --find-links .\wheels olefile==0.47
+python -m unittest discover -s tests -v
+python tests/cad/run.py --raw-only --report .cad-cache/extraction.json
+python tests/cad/run.py --report .cad-cache/regression.json
+python tests/cad/pinned_recovery.py -v
+python tests/cad/run.py --strict --report .cad-cache/review.json
+```
+
+For independent native acceptance, use read-only copies and record hashes, SolidWorks version, configuration, rebuild state and load warnings. Enumerate annotations and DimXpert features independently of this parser, recording object identifiers, status, attached geometry, values and units. Check Line Profile6 (CTC-02) and Flatness1 (FTC-10) for suppression, invalid references or presentation-only status. For FTC-11 compare the displayed 1.92±0.08, Annotations/TXD3 and Sketch1/D4 (1.93) by object association. Their identity remains unresolved. For LC9 compare the native sheet list with the two preview streams and export all real sheets. For each drawing lacking a PDF, retain a reviewed per-sheet export and object inventory with source revision before claiming external coverage. Report unmatched and extra objects separately. No full-corpus recall follows from the frozen output or the PDF subset.
 
 ## Reviewing changes
 

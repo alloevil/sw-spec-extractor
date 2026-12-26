@@ -194,3 +194,23 @@ def embedded_objects(container: Container, strings: list[dict[str, Any]]) -> lis
         if frames or refs:
             results.append({"stream": blob.name, "frames": frames, "references": refs})
     return results
+
+
+def dimension_evidence(xml: list[dict], items: list[dict]) -> dict:
+    """Preserve the two namespaces without guessing which sketch owns a display."""
+    dimensions = []
+    for stream in xml:
+        if stream["stream"] != "swXmlContents/KeyWords":
+            continue
+        for index, node in enumerate(stream["nodes"]):
+            if node["tag"] != "Dimension":
+                continue
+            parent = node["parent"]
+            owner = stream["nodes"][parent] if parent is not None else None
+            dimensions.append({"stream": stream["stream"], "index": index, "parent": parent,
+                               "owner": owner["attributes"].get("Name") if owner else None,
+                               "name": node["attributes"].get("Name"), "text": node["text"]})
+    return {"xml": dimensions, "display": [
+        {k: row[k] for k in ("stream", "offset", "end", "text")}
+        for row in items if "±" in row.get("text", "")
+    ]}

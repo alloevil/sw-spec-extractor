@@ -1,0 +1,185 @@
+"""Run explicitly with python tests/cad/pinned_recovery.py after populating .cad-cache."""
+
+import io
+import os
+import sys
+import unittest
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from cad.run import ROOT, load_inputs, verify
+from sw_spec_extractor import analyze_bytes, extract_bytes
+
+
+class PinnedRecoveryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cache = Path(os.environ.get("CAD_CACHE", ROOT / ".cad-cache"))
+        cls.manifest, _, cls.refs = load_inputs()
+        cls.z = zipfile.ZipFile(
+            io.BytesIO(verify((cls.cache / "nist-cad.zip").read_bytes(), cls.manifest["archive"]))
+        )
+        cls.addClassCleanup(cls.z.close)
+
+    def get(self, key):
+        ref = self.manifest["cases"][key]
+        if "member" in ref:
+            data, name = self.z.read(ref["member"]), Path(ref["member"]).name
+        else:
+            data, name = (self.cache / (key + ".slddrw")).read_bytes(), ref["filename"]
+        verify(data, ref)
+        return extract_bytes(data, name), analyze_bytes(data, name)
+
+    def test_unchanged_legacy_and_exact_additions_both_required(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+
+        from cad.run import check_document
+
+        manifest, baseline, refs = load_inputs()
+        for k in ("ctc_02", "ftc_11", "ftc_10", "LC9", "LC35"):
+            ref = manifest["cases"][k]
+            data = (
+                self.z.read(ref["member"])
+                if "member" in ref
+                else (self.cache / (k + ".slddrw")).read_bytes()
+            )
+            raw, doc = self.get(k)
+
+            def check(key=k, payload=data, filename=raw["file"]):
+                return check_document(key, payload, filename, baseline[key], refs.get(key), False)
+
+            self.assertFalse(check()["errors"])
+            changes = (
+                ["frame"] if k == "ftc_10" else ["delete", "duplicate", "replace", "misattribute", "old"]
+            )
+            for change in changes:
+                mutant = deepcopy(doc)
+                if k == "ftc_10":
+                    mutant["swift_prefix"][0]["frames"][0]["values"][0]["text"] = "999"
+                elif change == "old":
+                    mutant["technical_requirements"].insert(0, {"source": "noise", "text": "wrong"})
+                elif change == "delete":
+                    mutant["technical_requirements"].pop()
+                elif change == "duplicate":
+                    mutant["technical_requirements"] *= 2
+                elif change == "replace":
+                    mutant["technical_requirements"][-1]["text"] = "wrong"
+                else:
+                    mutant["technical_requirements"][-1]["offsets"] = [0]
+
+                def changed(*args, result=mutant, **kwargs):
+                    return (
+                        analyze_bytes(*args, **kwargs)
+                        if kwargs.get("include_recovery") is False
+                        else result
+                    )
+
+                with patch("cad.run.analyze_bytes", side_effect=changed):
+                    self.assertTrue(check()["errors"], (k, change))
+
+    def test_general_notes(self):
+        for k in ("ctc_02", "ftc_11"):
+            with self.subTest(k=k):
+                raw, doc = self.get(k)
+                ref = self.refs[k]
+                originals = [
+                    r["text"]
+                    for r in raw["feature_strings"]
+                    if r["stream"] == ref["stream"] and r["offset"] in ref["offsets"]
+                ]
+                self.assertEqual(len(originals), 2)
+                self.assertEqual(originals[0], originals[1])
+                for field in ("notes_3d", "technical_requirements"):
+                    self.assertEqual([r["text"] for r in doc[field]].count(originals[0].strip()), 1)
+                self.assertEqual(doc["notes_3d"][-1]["offsets"], ref["offsets"])
+
+    def test_pair_provenance(self):
+        for k in [x for x in self.refs if x.startswith("LC")] + ["LC35"]:
+            with self.subTest(k=k):
+                raw, doc = self.get(k)
+                pairs = [r for r in doc["technical_requirements"] if r["source"] == "Drawing finish pair"]
+                self.assertEqual(len(pairs), 1)
+                (pair,) = pairs
+                self.assertEqual(pair["sheet_name"], "Sheet1")
+                self.assertEqual(pair["text"], "MACHINED SURFACE FINISHES\n125")
+                records = {r["offset"]: r for r in raw["display_records"]}
+                self.assertEqual(
+                    [records[p]["text"].strip() for p in pair["offsets"]], pair["text"].splitlines()
+                )
+
+    def test_no_undecoded_tolerance_layouts_in_pinned_parts(self):
+        for k, ref in self.manifest["cases"].items():
+            if "member" not in ref:
+                continue
+            with self.subTest(k=k):
+                raw, _ = self.get(k)
+                (source,) = raw["swift_prefix"]
+                self.assertTrue(source["frames"])
+                self.assertFalse([f["offset"] for f in source["frames"] if "error" in f])
+                if k == "ctc_02":
+                    frames = {f["offset"]: f for f in source["frames"]}
+                    self.assertEqual(frames[6395]["values"][0]["unequal"]["text"], "0.5")
+                    self.assertEqual(frames[24212]["datums"][1]["modifiers"][0]["text"], "<MOD-MMC>")
+                if k == "ftc_10":
+                    frames = {f["offset"]: f for f in source["frames"]}
+                    self.assertEqual(frames[62040]["values"][0]["projected"]["text"], "3.2")
+                    datum = frames[86967]["datums"][1]
+                    self.assertEqual([v["text"] for v in datum["members"]], ["E", "F", "G"])
+                    self.assertEqual([v["text"] for v in datum["modifiers"]], ["<MOD-MMC>"] * 3)
+
+    def test_pre_root_evidence(self):
+        for k, code, value, offset, datums, kind, name in (
+            ("ctc_02", "LPROF", "0.25", 52576, ["A", "B", "C"], "LineProfile", "Line Profile6"),
+            ("ftc_10", "FLAT", "0.2", 11000, ["", "", ""], "Flatness", "Flatness1"),
+        ):
+            with self.subTest(k=k):
+                raw, doc = self.get(k)
+                self.assertTrue("swift_prefix" in raw)
+                self.assertEqual(raw["swift_prefix"], doc["swift_prefix"])
+                (source,) = raw["swift_prefix"]
+                (f,) = [f for f in source["frames"] if f["offset"] == offset]
+                self.assertEqual((f["symbol"], f["values"][0]["text"]), (code, value))
+                self.assertEqual([r["text"] for r in f["datums"]], datums)
+                self.assertIn(name, [r["text"] for r in source["diagnostics"]])
+                if k == "ctc_02":
+                    self.assertTrue(
+                        any("Reference Line1 is an invalid" in r["text"] for r in source["diagnostics"])
+                    )
+                self.assertFalse(any(r["kind"] == kind for r in raw["dimxpert_pmi"][0]["annotations"]))
+
+    def test_ftc11_conflict_is_preserved(self):
+        raw, doc = self.get("ftc_11")
+        self.assertTrue("dimension_evidence" in doc)
+        dims = doc["dimension_evidence"]
+        xml = {(r["owner"], r["name"]): r["text"] for r in dims["xml"]}
+        self.assertEqual(xml["Annotations", "TXD3"], "1.92")
+        self.assertEqual(xml["Sketch1", "D4"], "1.93")
+        self.assertEqual(
+            [r["text"].strip() for r in dims["display"] if r["offset"] == 53543], ["1.92±0.08"]
+        )
+        from cad.checks import clause_hashes
+
+        native = doc["notes_3d"][-1]["text"]
+        expected = list(enumerate(self.refs["ftc_11"]["clauses"], 1))
+        self.assertEqual(native.count("DIRECTLYTOLERANCED"), 1)
+        self.assertNotEqual(clause_hashes(native), expected)
+        comparison = native.replace("DIRECTLYTOLERANCED", "DIRECTLY-TOLERANCED", 1)
+        self.assertEqual(clause_hashes(comparison), expected)
+        self.assertTrue(
+            any(r["offset"] == 84903 and "DIRECTLYTOLERANCED" in r["text"] for r in raw["display_records"])
+        )
+
+    def test_lc9_no_phantom_sheet(self):
+        raw, doc = self.get("LC9")
+        self.assertEqual(raw["sheet_names"], ["Sheet1"])
+        self.assertEqual(doc["drawing"]["sheet_names"], ["Sheet1"])
+        self.assertEqual(
+            {x["stream"] for x in doc["images"] if x["stream"].startswith("Images/Sheet_")},
+            {"Images/Sheet_0", "Images/Sheet_1"},
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

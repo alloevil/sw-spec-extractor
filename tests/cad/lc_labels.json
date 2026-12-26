@@ -1,0 +1,203 @@
+{
+  "LC1": {
+    "pages": [
+      {
+        "125": 1,
+        "LCMP-101": 1,
+        "LCOA-1": 2,
+        "LCOA-1.SLDDRW": 1,
+        "LCSA-6": 1,
+        "LCSAP-101": 1,
+        "LCSAP-102": 1,
+        "LCSAP-103": 1,
+        "LCSAP-104": 1,
+        "LCSAP-105": 1,
+        "LCSAP-106": 1,
+        "LCSAP-107": 1,
+        "LCSAP-201": 1,
+        "LCSAP-202": 1,
+        "LCSAP-301": 1,
+        "LCSAP-302": 1,
+        "LCSAP-303": 1,
+        "LCSAP-304": 1,
+        "LCSAP-401": 1,
+        "LCSAP-402": 1,
+        "LCSAP-403": 1,
+        "LCSAP-501": 1,
+        "LCSAP-502": 1,
+        "LCSAP-503": 1,
+        "LCSAP-504": 1,
+        "LCSAP-505": 1,
+        "LCSAP-601": 1,
+        "LCSAP-602": 1,
+        "LCSAP-603": 1,
+        "LCSAP-604": 1,
+        "LCSAP-605": 1,
+        "LCSAP-606": 1,
+        "LCSAP-607": 1,
+        "LCSAP-608": 1,
+        "LCSAP-609": 1,
+        "LCSAP-610": 1,
+        "MACHINED SURFACE FINISHES": 1
+      },
+      {
+        "LCMP-101": 1,
+        "LCOA-1": 9,
+        "LCOA-1.SLDDRW": 1,
+        "LCSA-1": 9,
+        "LCSA-2": 4,
+        "LCSA-3": 6,
+        "LCSA-4": 5,
+        "LCSA-5": 7,
+        "LCSA-6": 11,
+        "LCSAP-101": 1,
+        "LCSAP-102": 1,
+        "LCSAP-103": 1,
+        "LCSAP-104": 1,
+        "LCSAP-105": 1,
+        "LCSAP-106": 1,
+        "LCSAP-107": 1,
+        "LCSAP-201": 1,
+        "LCSAP-202": 1,
+        "LCSAP-301": 1,
+        "LCSAP-302": 1,
+        "LCSAP-303": 1,
+        "LCSAP-304": 1,
+        "LCSAP-401": 1,
+        "LCSAP-402": 1,
+        "LCSAP-403": 1,
+        "LCSAP-501": 1,
+        "LCSAP-502": 1,
+        "LCSAP-503": 1,
+        "LCSAP-504": 1,
+        "LCSAP-505": 1,
+        "LCSAP-601": 1,
+        "LCSAP-602": 1,
+        "LCSAP-603": 1,
+        "LCSAP-604": 1,
+        "LCSAP-605": 1,
+        "LCSAP-606": 1,
+        "LCSAP-607": 1,
+        "LCSAP-608": 1,
+        "LCSAP-609": 1,
+        "LCSAP-610": 1,
+        "SEE SHEET 1 FOR ALL NOTES, REVISIONS AND TOLERANCES": 1
+      }
+    ],
+    "pdf_sha256": "0a943923e7e105c1c3b10f5c73ff8dc8f5d40560ca586e7fe39ab75d512655d8"
+  },
+  "LC11": {
+    "pages": [
+      {
+        "125": 1,
+        "LCSAP-103": 2,
+        "LCSAP-103.SLDDRW": 1,
+        "MACHINED SURFACE FINISHES": 1
+      }
+    ],
+    "pdf_sha256": "8f807251277115017f8834513e541a8b12d3c4d0854f3a33ca328fdd8bc7fa13"
+  },
+  "LC14": {
+    "pages": [
+      {
+        "125": 1,
+        "LCSAP-106": 2,
+        "LCSAP-106.SLDDRW": 1,
+        "MACHINED SURFACE FINISHES": 1
+      }
+    ],
+    "pdf_sha256": "35fb54217bcbdef52e395655ce7ebf6cf6d466df48079915b4ac27d5f11d97b0"
+  },
+  "LC17": {
+    "pages": [
+      {
+        "125": 1,
+        "LCMP-101": 1,
+        "LCSAP-202": 1,
+        "LCSAP-202.SLDDRW": 1,
+        "MACHINED SURFACE FINISHES": 1
+      }
+    ],
+    "pdf_sha256": "65064d9cd20157e7872687ed93aed5e00d12d62ac0eeda6ad0edad7e20c71009"
+  },
+  "LC2": {
+    "pages": [
+      {
+        "125": 1,
+        "LCMP-101": 1,
+        "LCSA-1": 2,
+        "LCSA-1.SLDDRW": 1,
+        "LCSAP-101": 1,
+        "LCSAP-102": 1,
+        "LCSAP-103": 1,
+        "LCSAP-104": 1,
+        "LCSAP-105": 1,
+        "LCSAP-106": 1,
+        "LCSAP-107": 1,
+        "MACHINED SURFACE FINISHES": 1
+      },
+      {
+        "LCOA-1": 1,
+        "LCOA-1.SLDDRW": 1,
+        "LCSA-1": 1,
+        "SEE SHEET 1 FOR ALL NOTES, REVISIONS AND TOLERANCES": 1
+      }
+    ],
+    "pdf_sha256": "366fc6f5ae668f503d58fc03672ac2fedbae32004f03b2ac8d1e5a1b71a766b7"
+  },
+  "LC20": {
+    "pages": [
+      {
+        "125": 1,
+        "LCSAP-303": 2,
+        "LCSAP-303.SLDDRW": 1,
+        "MACHINED SURFACE FINISHES": 1
+      }
+    ],
+    "pdf_sha256": "ac4ad2c387b8837614619c2ca3d82feff70cbfafba91bbcfbed6e0603b69edc5"
+  },
+  "LC26": {
+    "pages": [
+      {
+        "125": 1,
+        "LCSAP-502": 2,
+        "LCSAP-502.SLDDRW": 1,
+        "MACHINED SURFACE FINISHES": 1
+      }
+    ],
+    "pdf_sha256": "7ed46c3164cd6f94520ac6d5e7d4efda573cdbb406b13515db23022bc1db61fe"
+  },
+  "LC30": {
+    "pages": [
+      {
+        "125": 1,
+        "LCSAP-601": 2,
+        "LCSAP-601.SLDDRW": 1,
+        "MACHINED SURFACE FINISHES": 1
+      }
+    ],
+    "pdf_sha256": "9d6f5bf7173e409d17bb729a318b6b9fc435cf2c6dd993ad2161e5853d30fbe1"
+  },
+  "LC8": {
+    "pages": [
+      {
+        "125": 1,
+        "LCMP-103": 2,
+        "LCMP-103.SLDDRW": 1,
+        "MACHINED SURFACE FINISHES": 1
+      }
+    ],
+    "pdf_sha256": "b6db81697fd3ea6a14a8088193bae262072b63aa746c061dd2c3df709ed71f16"
+  },
+  "LC9": {
+    "pages": [
+      {
+        "125": 1,
+        "LCSAP-101": 2,
+        "LCSAP-101.SLDDRW": 1,
+        "MACHINED SURFACE FINISHES": 1
+      }
+    ],
+    "pdf_sha256": "1c6e5aeb2696c8ed5bb7cc311be00b6d9d1b6df75ddb4093eb0d4e54ffe03154"
+  }
+}

@@ -101,6 +101,12 @@ When the file supplies sheet names, look for `sheet_name` on text records, merge
 
 ---
 
+## Source evidence
+
+Both raw and analyzed JSON include `swift_prefix` for display frames preceding the serialized DimXpert root. These may overlap typed annotations. Keep the two populations separate. Part analysis includes `dimension_evidence` for XML dimensions and displayed ± strings with no inferred association. The PMI tab shows these records separately.
+
+The requirements list can also contain numbered notes confirmed by matching XML and feature text, and drawing finish labels paired with an adjacent value. Use their stream and `offsets` to inspect the original records. A bare finish value carries no inferred unit.
+
 ## CAD regression
 
 ```console
@@ -108,7 +114,7 @@ python tests/cad/run.py --fetch --raw-only
 python tests/cad/run.py
 ```
 
-The [corpus and review guide](tests/cad/README.md) covers 11 NIST parts and 30 drawings. The first command downloads missing fixtures into `.cad-cache/` and checks extraction. The second runs offline and checks the legacy analysis as well. A passing regression means the reviewed baseline is stable. Open questions about completeness appear separately in `cad-report.json`. Use `--strict` to fail on those review items.
+The [corpus and review guide](tests/cad/README.md) covers 11 NIST parts and 30 drawings. The first command downloads missing fixtures into `.cad-cache/` and checks extraction. The second runs offline and checks both the historical output and the current default analysis. A passing regression means the reviewed baseline is stable. Open questions about completeness appear separately in `cad-report.json`. Use `--strict` to fail on those review items.
 
 ## Repository Structure
 
@@ -117,6 +123,7 @@ The [corpus and review guide](tests/cad/README.md) covers 11 NIST parts and 30 d
 | `src/sw_spec_extractor/container.py` | SolidWorks 2015+ block & pre-2015 OLE2 container parser | Yes |
 | `src/sw_spec_extractor/properties.py` | Summary, custom/config properties, materials, mass, embeddings | Yes |
 | `src/sw_spec_extractor/notes.py` | 3D Notes (`moGenericText_c`), `PMISemanticDataDB`, DimXpert PMI | Yes |
+| `src/sw_spec_extractor/swift.py` | Pre-root SWIFT display frames and diagnostic strings | Yes |
 | `src/sw_spec_extractor/evidence.py` | Stream audit, XML inventory and linked annotation objects | Yes |
 | `src/sw_spec_extractor/drawing.py` | `.slddrw` `DisplayLists` text extraction & paragraph merging | Yes |
 | `src/sw_spec_extractor/images.py` | Embedded PNG extraction (`PreviewPNG`, `ModelBasedImages`, sheets) | Yes |
